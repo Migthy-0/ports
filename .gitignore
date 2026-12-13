@@ -16,3 +16,6 @@ web/.vite/
 
 # Release artifacts
 dist/
+
+# Local ODD tracking notes
+odd/
