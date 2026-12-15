@@ -65,11 +65,30 @@ type Template struct {
 	Command string
 }
 
+// ContainerCLI is the container tool the templates call: docker when it is
+// installed, otherwise podman, otherwise docker (so the error names a tool the
+// user will recognise).
+var ContainerCLI = detectContainerCLI()
+
+func detectContainerCLI() string {
+	for _, name := range []string{"docker", "podman"} {
+		if _, err := exec.LookPath(name); err == nil {
+			return name
+		}
+	}
+	return "docker"
+}
+
 // Templates lists the offered commands; the last one is the custom entry.
+// Container templates run in the foreground with --rm and a recognisable name,
+// so stopping the launcher stops the container and the list can show it.
 var Templates = []Template{
 	{"Astro / Vite (npm)", "npm run dev -- --port {port}"},
 	{"Next.js (npm)", "npm run dev -- -p {port}"},
 	{"Carpeta estática (Python)", pythonBin + " -m http.server {port}"},
+	{"Contenedor nginx", ContainerCLI + " run --rm --name puertos-nginx-{port} -p {port}:80 nginx"},
+	{"Contenedor PostgreSQL (clave: dev)", ContainerCLI + " run --rm --name puertos-postgres-{port} -p {port}:5432 -e POSTGRES_PASSWORD=dev postgres"},
+	{"Contenedor Redis", ContainerCLI + " run --rm --name puertos-redis-{port} -p {port}:6379 redis"},
 	{"Personalizado", ""},
 }
 

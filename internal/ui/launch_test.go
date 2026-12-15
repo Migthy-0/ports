@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"openports/internal/launch"
 	"openports/internal/ports"
 )
 
@@ -164,7 +165,10 @@ func TestTemplateComboFillsCommand(t *testing.T) {
 	if !strings.Contains(v, "‹ Next.js (npm) ›") || !strings.Contains(v, "npm run dev -- -p 8080") {
 		t.Errorf("→ debía elegir Next.js y llenar el comando:\n%s", v)
 	}
-	m, _ = press(m, "right", "right")
+	// From the second template, walk to the last one (Personalizado).
+	for i := 2; i < len(launch.Templates); i++ {
+		m, _ = press(m, "right")
+	}
 	if v := m.View(); !strings.Contains(v, "‹ Personalizado ›") || strings.Contains(v, "se ejecutará:") {
 		t.Errorf("Personalizado debía vaciar el comando:\n%s", v)
 	}

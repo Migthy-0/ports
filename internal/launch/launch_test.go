@@ -99,3 +99,28 @@ func TestTemplatesAreUsable(t *testing.T) {
 		}
 	}
 }
+
+func TestContainerTemplatesPublishThePortAndNameTheContainer(t *testing.T) {
+	var found int
+	for _, tpl := range Templates {
+		if !strings.HasPrefix(tpl.Label, "Contenedor") {
+			continue
+		}
+		found++
+		if !strings.HasPrefix(tpl.Command, ContainerCLI+" run ") {
+			t.Errorf("%q no usa la herramienta de contenedores detectada (%s): %q", tpl.Label, ContainerCLI, tpl.Command)
+		}
+		if !strings.Contains(tpl.Command, "-p {port}:") {
+			t.Errorf("%q no publica el puerto elegido: %q", tpl.Label, tpl.Command)
+		}
+		if !strings.Contains(tpl.Command, "--rm") {
+			t.Errorf("%q debe usar --rm para no dejar contenedores muertos: %q", tpl.Label, tpl.Command)
+		}
+		if !strings.Contains(tpl.Command, "--name puertos-") || !strings.Contains(tpl.Command, "-{port}") {
+			t.Errorf("%q debe nombrar el contenedor puertos-<tipo>-{port}: %q", tpl.Label, tpl.Command)
+		}
+	}
+	if found < 3 {
+		t.Errorf("esperaba al menos 3 plantillas de contenedores, hay %d", found)
+	}
+}
