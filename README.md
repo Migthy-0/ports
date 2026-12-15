@@ -1,56 +1,131 @@
 # puertos
 
-A terminal app (TUI) that answers *"what is listening on my machine, and where does it come from?"*. Built to learn Go, shipped as a single binary with no daemon, no network port and no sudo.
+A terminal app (TUI) that answers *"what is listening on my machine, and where does it come from?"*, and lets you stop a process or start your own project on a port you choose.
 
-## Stack
+One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project; the interface is in Spanish.
 
-- Go, stdlib for the data layer (`ss -tulpn` + `/proc` on Linux, `netstat -ano` + PowerShell on Windows).
-- Bubble Tea + Lip Gloss for the terminal UI (pure Go, no system dependencies).
-- Runs entirely in the terminal; it does not open any port itself.
+**Current version: v0.2.0** (shown in the title of the app, or run `puertos --version`).
 
-## Features
+## What it does
 
-- Lists every listening socket as a table: port, protocol, PID, process, full command and working directory (cwd).
-- Filter tabs with live counts: `todos`, `desarrollo`, `críticos`, `infra`.
-- Each project renders as its own table under a header band, with zebra-striped rows (two alternating colours) so the eye follows a line across the columns.
-- Groups entries by project (cwd) and highlights dev ports (4321, 3000, 5173, 1433).
-- Flags risky targets with evidence, not guesses: `crítico` when the process is root-owned or runs under `/system.slice` (DNS, printing, NTP, SSH), and `infra` when it is container networking (pasta, slirp4netns, rootlessport). The confirmation dialog names the systemd unit and the real consequence.
-- Filter by port, process or project inside the active tab.
-- Kill a process only after a confirmation that shows name, PID and command, with an extra warning for system or foreign processes.
-- Open a project folder in your file manager (`xdg-open` on Linux, `explorer` on Windows).
-- Manual refresh with a "last refresh ago" clock.
+- Lists every listening socket as a table: port, protocol, PID, process, command and working folder.
+- Groups the ports by project folder, so you see `astro dev` next to the folder it came from.
+- Four tabs with live counts: `todos`, `desarrollo`, `críticos` and `infra`. It opens on `desarrollo`.
+- Flags risky processes with evidence, not guesses: `crítico` for system services and `infra` for container networking. Killing one asks for an extra confirmation that explains the consequence.
+- Kills a process only after a confirmation showing its name, PID and command.
+- **Launches a project on a port you choose** (new in v0.2.0), and stops it again when you close the app.
+- Opens a project folder in your file manager.
 
-## Keys
+## Install
 
-- `↑`/`↓` or `j`/`k`: move
-- `←`/`→`, `tab`/`shift+tab` or `1`-`4`: switch filter tab
-- `enter`: kill selected (opens confirmation)
-- `o`: open the selected project's folder
-- `r`: refresh
-- `/`: filter inside the active tab, `esc`: clear / close filter
-- `d`: jump to the `desarrollo` tab
-- `q`: quit
+You need either a ready-made binary (easiest) or the Go toolchain to build it yourself.
 
-## Build & run
+### Option A: download the binary
 
-### Linux
+Go to the [latest release](https://github.com/Migthy-0/puertos/releases/latest) and download the file for your system.
+
+**Linux**
 
 ```sh
+chmod +x puertos-linux-amd64
+mkdir -p ~/.local/bin
+mv puertos-linux-amd64 ~/.local/bin/puertos
+puertos
+```
+
+If `puertos` is not found, add `~/.local/bin` to your `PATH` (for example `export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` or `~/.zshrc`) and open a new terminal.
+
+**Windows**
+
+1. Download `puertos-windows-amd64.exe`.
+2. Open Windows Terminal, PowerShell or cmd in the folder where you saved it.
+3. Run `.\puertos-windows-amd64.exe`.
+
+Windows SmartScreen may warn about an unrecognised app. The binary is not code-signed (a certificate costs money), so that warning is expected. Each release lists a SHA-256 checksum you can compare against, and you can always build it yourself (Option B).
+
+Check a download:
+
+```sh
+sha256sum puertos-linux-amd64        # Linux
+certutil -hashfile puertos-windows-amd64.exe SHA256   # Windows
+```
+
+### Option B: build from source
+
+Requires Go (the version in `go.mod`, 1.27.4 or newer) and git.
+
+```sh
+git clone https://github.com/Migthy-0/puertos.git
+cd puertos
 go build -o puertos .
 ./puertos
 ```
 
-### Windows
-
-Cross-compile from any machine with the Go toolchain:
+For Windows, cross-compile from any machine:
 
 ```sh
 GOOS=windows GOARCH=amd64 go build -o puertos.exe .
 ```
 
-Then run `puertos.exe` in PowerShell, Windows Terminal or cmd. It uses only what
-Windows already ships: `netstat`, `tasklist`, `taskkill`, `explorer` and PowerShell
-(`Get-CimInstance`, available since Windows 8).
+Set the version shown by the app at build time (optional):
+
+```sh
+go build -ldflags "-X openports/internal/version.Version=0.2.0" -o puertos .
+```
+
+## Use
+
+Run `puertos` in a terminal. The footer always shows the available keys.
+
+### Read the list
+
+- Pick a tab with `←` `→` or `Tab` (or press `1` to `4`).
+- Move with `↑` `↓` or `j` `k`.
+- Press `/` to filter by port, process or project inside the tab. `esc` clears it.
+- Press `r` to refresh. The clock at the top shows how long ago the last refresh was; nothing refreshes by itself.
+- Press `o` to open the selected project's folder.
+
+### Stop a process
+
+1. Select it and press `Enter`.
+2. Read the confirmation (name, PID, command and any warning).
+3. Press `y` to confirm, or `n` / `esc` to cancel.
+
+### Launch a project on a port
+
+Use this when you want a dev server on a specific port, for example port 8080.
+
+1. Press `n`. A form opens.
+2. Pick a **plantilla** (template) with `←` `→`:
+   - `Astro / Vite (npm)`: `npm run dev -- --port {port}`
+   - `Next.js (npm)`: `npm run dev -- -p {port}`
+   - `Carpeta estática (Python)`: serves a folder with Python's built-in web server
+   - `Personalizado`: an empty command for you to write
+3. Move with `Tab` and set the **puerto** (default 8080), the **carpeta** where the command runs (default: the folder you started the app in) and the **comando** (editable).
+4. Check the preview line: it shows exactly what will run, such as `se ejecutará: PORT=8080 npm run dev -- --port 8080  en ~/my-project`.
+5. Press `Enter`. The app checks the input, starts the command and waits until the port really accepts connections.
+
+How the port reaches your program: the app always sets the environment variable `PORT` and also replaces every `{port}` in your command. Between the two, most tools pick it up (Express uses `PORT`; Astro and Vite need the flag).
+
+If something goes wrong you get the real reason, not a fake success: an invalid port, a port that is already in use, a folder that does not exist, a command that exits early (with its last output), or a program that never starts listening within 20 seconds.
+
+Anything you launch is tagged `aquí` in the list and **stops when you close the app**, together with all of its child processes (for example `npm` and the `node` it started). Quit with `q` or `Ctrl+C`.
+
+## Keys
+
+| Key | Action |
+|---|---|
+| `↑` `↓` / `j` `k` | move |
+| `←` `→` / `Tab` `Shift+Tab` / `1`-`4` | switch tab |
+| `Enter` | stop the selected process (asks first) |
+| `n` | launch a project on a port |
+| `o` | open the project folder |
+| `r` | refresh |
+| `/` | filter inside the tab (`esc` clears) |
+| `d` | jump to `desarrollo` |
+| `q` / `Ctrl+C` | quit (also stops what you launched) |
+
+In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Enter` launch · `Esc` cancel.
 
 ## What differs per platform
 
@@ -58,30 +133,45 @@ Windows already ships: `netstat`, `tasklist`, `taskkill`, `explorer` and PowerSh
 |---|---|---|
 | Listening sockets | `ss -tulpn` | `netstat -ano` |
 | Process name and command | `/proc/<pid>/cmdline` | PowerShell `Win32_Process` |
-| Risk evidence | root-owned or `/system.slice` unit | a running Windows service (`Win32_Service`) |
+| Risk evidence | root-owned or `/system.slice` unit | a running Windows service |
 | Stop a process | `SIGTERM` | `taskkill /PID <n> /T` |
+| Launch a command | `sh -c`, own process group | `cmd /C` |
+| Stop what you launched | signal the whole process group | `taskkill /T` |
 | Open a folder | `xdg-open` | `explorer` |
 
 ### Honest limits on Windows
 
-- **No working directory.** Windows does not expose a process's cwd, so ports cannot be
-  grouped by project there; they appear under "sin proyecto" instead of inventing one.
-  "Abrir carpeta" is therefore unavailable.
-- **Ownership is not verified.** Windows does not tell us cheaply who owns a process, so
-  `puertos` does not claim a process is yours. The safety warning comes from the risk
-  tags (`crítico` for services, `infra` for container plumbing).
-- **No graceful signal.** `taskkill` is closer to closing a window than to `SIGTERM`;
-  some programs ignore it and the UI reports the real error.
+- **No working directory.** Windows does not expose a process's folder, so ports appear under "sin proyecto" instead of an invented project, and "abrir carpeta" is unavailable.
+- **Ownership is not verified.** The safety warning comes from the risk tags (`crítico` for services, `infra` for container plumbing).
+- **No graceful signal.** `taskkill` is closer to closing a window than to `SIGTERM`; some programs ignore it, and the app reports the real error.
+- **Launching is compiled and unit-tested on Linux only.** The Windows launcher compiles (`GOOS=windows go vet ./...`), but its behaviour, such as `cmd /C` quoting and `taskkill /T` reaching the children of `npm`, has not been proven on a real Windows machine yet.
 
-## Test
+## Versioning
+
+The project follows [semantic versioning](https://semver.org/). The version lives in one place, `internal/version/version.go`.
+
+| Version | What changed |
+|---|---|
+| v0.2.0 | New look inspired by dev-tui (transparent background, gradient boxes), launch a project on a port with a template combobox, version shown in the app, `--version` flag |
+| v0.1.0 | First release: list, filter, kill with confirmation, risk tags, Linux and Windows |
+
+## Develop
 
 ```sh
+gofmt -l .                 # must print nothing
+go vet ./...
+GOOS=windows go vet ./...  # the Windows code must compile too
 go test ./...
 ```
 
-The parsers for both platforms are pure functions tested on any operating system, so
-`go test ./...` covers the Windows parsing too. What only a real Windows machine can
-prove is the behaviour of the commands themselves.
+The parsers for both platforms are pure functions tested on any operating system, so `go test ./...` covers the Windows parsing on Linux. The launcher tests start real processes (a tiny test server), so they run on Linux; what only a real Windows machine can prove is the behaviour of the Windows commands themselves.
+
+Layout:
+
+- `internal/ports`: reads the system and classifies risk (platform code behind build tags, pure parsers shared).
+- `internal/launch`: starts a command on a port and stops its whole process tree.
+- `internal/ui`: the Bubble Tea interface.
+- `internal/version`: the version.
 
 ## License
 
