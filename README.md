@@ -1,4 +1,4 @@
-# puertos
+# ports
 
 **English** | [Español](README.es.md)
 
@@ -6,7 +6,7 @@ A terminal app (TUI) that answers *"what is listening on my machine, and where d
 
 One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project. The interface is in English by default and also available in Spanish.
 
-**Current version: v0.4.0** (shown in the title of the app, or run `puertos --version`).
+**Current version: v0.5.0** (shown in the title of the app, or run `ports --version`).
 
 ## What it does
 
@@ -24,6 +24,8 @@ One binary. No daemon, no sudo, and it never opens a network port by itself. Bui
 
 You need either a ready-made binary (easiest) or the Go toolchain to build it yourself.
 
+The app, the binary and the release files are called `ports`. The GitHub repository keeps its original name, `puertos`, and releases up to v0.4.0 shipped the files as `puertos-*`.
+
 ### Option A: download the binary
 
 Go to the [latest release](https://github.com/Migthy-0/puertos/releases/latest) and download the file for your system.
@@ -31,27 +33,27 @@ Go to the [latest release](https://github.com/Migthy-0/puertos/releases/latest) 
 **Linux**
 
 ```sh
-chmod +x puertos-linux-amd64
+chmod +x ports-linux-amd64
 mkdir -p ~/.local/bin
-mv puertos-linux-amd64 ~/.local/bin/puertos
-puertos
+mv ports-linux-amd64 ~/.local/bin/ports
+ports
 ```
 
-If `puertos` is not found, add `~/.local/bin` to your `PATH` (for example `export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` or `~/.zshrc`) and open a new terminal.
+If `ports` is not found, add `~/.local/bin` to your `PATH` (for example `export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` or `~/.zshrc`) and open a new terminal.
 
 **Windows**
 
-1. Download `puertos-windows-amd64.exe`.
+1. Download `ports-windows-amd64.exe`.
 2. Open Windows Terminal, PowerShell or cmd in the folder where you saved it.
-3. Run `.\puertos-windows-amd64.exe`.
+3. Run `.\ports-windows-amd64.exe`.
 
 Windows SmartScreen may warn about an unrecognised app. The binary is not code-signed (a certificate costs money), so that warning is expected. Each release lists a SHA-256 checksum you can compare against, and you can always build it yourself (Option B).
 
 Check a download:
 
 ```sh
-sha256sum puertos-linux-amd64        # Linux
-certutil -hashfile puertos-windows-amd64.exe SHA256   # Windows
+sha256sum ports-linux-amd64        # Linux
+certutil -hashfile ports-windows-amd64.exe SHA256   # Windows
 ```
 
 ### Option B: build from source
@@ -61,20 +63,20 @@ Requires Go (the version in `go.mod`, 1.27.4 or newer) and git.
 ```sh
 git clone https://github.com/Migthy-0/puertos.git
 cd puertos
-go build -o puertos .
-./puertos
+go build -o ports .
+./ports
 ```
 
 For Windows, cross-compile from any machine:
 
 ```sh
-GOOS=windows GOARCH=amd64 go build -o puertos.exe .
+GOOS=windows GOARCH=amd64 go build -o ports.exe .
 ```
 
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.4.0" -o puertos .
+go build -ldflags "-X openports/internal/version.Version=0.5.0" -o ports .
 ```
 
 ## Language
@@ -82,19 +84,19 @@ go build -ldflags "-X openports/internal/version.Version=0.4.0" -o puertos .
 The app starts in **English**. To use Spanish, pick one of these:
 
 ```sh
-puertos --lang es              # for one run
-export PUERTOS_LANG=es         # for every run (add it to ~/.bashrc or ~/.zshrc)
+ports --lang es              # for one run
+export PORTS_LANG=es         # for every run (add it to ~/.bashrc or ~/.zshrc)
 ```
 
-On Windows PowerShell, use `$env:PUERTOS_LANG = "es"`.
+On Windows PowerShell, use `$env:PORTS_LANG = "es"`.
 
-The order is: the `--lang` flag first, then `PUERTOS_LANG`, then English. Accepted values are `en` and `es` (also `english`, `spanish` and locale-style values such as `es_MX.UTF-8`). Anything else prints `puertos: unknown language "xx" (supported: en, es)` and exits with code 2 without starting the app.
+The order is: the `--lang` flag first, then `PORTS_LANG`, then English. `PUERTOS_LANG`, the name used up to v0.4.0, still works as a fallback after `PORTS_LANG`. Accepted values are `en` and `es` (also `english`, `spanish` and locale-style values such as `es_MX.UTF-8`). Anything else prints `ports: unknown language "xx" (supported: en, es)` and exits with code 2 without starting the app.
 
 The Spanish version of this document is [README.es.md](README.es.md).
 
 ## Use
 
-Run `puertos` in a terminal. The footer always shows the available keys.
+Run `ports` in a terminal. The footer always shows the available keys.
 
 ### Read the list
 
@@ -119,7 +121,7 @@ Use this when you want a dev server on a specific port, for example port 8080.
    - `Astro / Vite (npm)`: `npm run dev -- --port {port}`
    - `Next.js (npm)`: `npm run dev -- -p {port}`
    - `Static folder (Python)`: serves a folder with Python's built-in web server
-   - `nginx container`, `PostgreSQL container (password: dev)` and `Redis container`: run the container in the foreground with `--rm` and a recognisable name such as `puertos-nginx-8080`. They use `docker` if it is installed and `podman` otherwise.
+   - `nginx container`, `PostgreSQL container (password: dev)` and `Redis container`: run the container in the foreground with `--rm` and a recognisable name such as `ports-nginx-8080`. They use `docker` if it is installed and `podman` otherwise.
    - `Custom`: an empty command for you to write
 3. Move with `Tab` and set the **port** (default 8080), the **folder** where the command runs (default: the folder you started the app in) and the **command** (editable). The last row, **keep**, is a checkbox (`Space` toggles it): see "Keep it running" below.
 4. Check the preview line: it shows exactly what will run, such as `will run: PORT=8080 npm run dev -- --port 8080  in ~/my-project`.
@@ -136,7 +138,7 @@ Anything you launch is tagged `here` in the list and **stops when you close the 
 Tick **keep** (`Space`) in the form when a launched port should outlive the app, for example on a server where you do not want the process to die when your SSH session ends.
 
 - The process is detached from the terminal, so closing the app or the SSH session does not stop it.
-- Its output goes to a log file, `~/.cache/puertos/port-<port>.log` on Linux, and the path is shown when it starts.
+- Its output goes to a log file, `~/.cache/ports/port-<port>.log` on Linux, and the path is shown when it starts.
 - It is tagged `kept` in the list. When you quit, the app prints one `still running: :<port>` line per kept process, so you know what is still running.
 - To stop it later, open the app again, select the port and press `Enter`, or use `kill`.
 
@@ -197,7 +199,8 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
-| v0.4.0 | English by default, Spanish with `--lang es` or `PUERTOS_LANG=es`; Spanish README |
+| v0.5.0 | The app and the binary are now called `ports` (release files `ports-linux-amd64` and `ports-windows-amd64.exe`); `PORTS_LANG` replaces `PUERTOS_LANG`, which still works; logs go to `~/.cache/ports/`; container templates are named `ports-<kind>-<port>` |
+| v0.4.0 | English by default, Spanish with `--lang es` or `PORTS_LANG=es`; Spanish README |
 | v0.3.0 | Keep a launched port running after the app closes (per-port checkbox, log file), Docker and Podman containers in the list with `docker stop` / `podman stop`, container launch templates (nginx, PostgreSQL, Redis) |
 | v0.2.0 | New look inspired by dev-tui (transparent background, gradient boxes), launch a project on a port with a template combobox, version shown in the app, `--version` flag |
 | v0.1.0 | First release: list, filter, kill with confirmation, risk tags, Linux and Windows |

@@ -1,4 +1,4 @@
-# puertos
+# ports
 
 [English](README.md) | **Español**
 
@@ -6,7 +6,7 @@ Una app de terminal (TUI) que responde *"¿qué está escuchando en mi compu y d
 
 Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sola. Nació como proyecto para aprender Go. La interfaz viene en inglés por defecto y también está disponible en español.
 
-**Versión actual: v0.4.0** (aparece en el título de la app, o ejecuta `puertos --version`).
+**Versión actual: v0.5.0** (aparece en el título de la app, o ejecuta `ports --version`).
 
 ## Qué hace
 
@@ -24,6 +24,8 @@ Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sol
 
 Necesitas un binario ya compilado (lo más fácil) o la herramienta de Go para compilarlo tú.
 
+La app, el binario y los archivos del release se llaman `ports`. El repositorio de GitHub conserva su nombre original, `puertos`, y los releases hasta la v0.4.0 publicaron los archivos como `puertos-*`.
+
 ### Opción A: descargar el binario
 
 Entra al [último release](https://github.com/Migthy-0/puertos/releases/latest) y descarga el archivo de tu sistema.
@@ -31,27 +33,27 @@ Entra al [último release](https://github.com/Migthy-0/puertos/releases/latest) 
 **Linux**
 
 ```sh
-chmod +x puertos-linux-amd64
+chmod +x ports-linux-amd64
 mkdir -p ~/.local/bin
-mv puertos-linux-amd64 ~/.local/bin/puertos
-puertos
+mv ports-linux-amd64 ~/.local/bin/ports
+ports
 ```
 
-Si no encuentra `puertos`, agrega `~/.local/bin` a tu `PATH` (por ejemplo `export PATH="$HOME/.local/bin:$PATH"` en `~/.bashrc` o `~/.zshrc`) y abre una terminal nueva.
+Si no encuentra `ports`, agrega `~/.local/bin` a tu `PATH` (por ejemplo `export PATH="$HOME/.local/bin:$PATH"` en `~/.bashrc` o `~/.zshrc`) y abre una terminal nueva.
 
 **Windows**
 
-1. Descarga `puertos-windows-amd64.exe`.
+1. Descarga `ports-windows-amd64.exe`.
 2. Abre Windows Terminal, PowerShell o cmd en la carpeta donde lo guardaste.
-3. Ejecuta `.\puertos-windows-amd64.exe`.
+3. Ejecuta `.\ports-windows-amd64.exe`.
 
 Windows SmartScreen puede avisar que es una app no reconocida. El binario no está firmado (un certificado cuesta dinero), así que ese aviso es normal. Cada release incluye un checksum SHA-256 para que lo compares, y siempre puedes compilarlo tú (Opción B).
 
 Para comprobar una descarga:
 
 ```sh
-sha256sum puertos-linux-amd64        # Linux
-certutil -hashfile puertos-windows-amd64.exe SHA256   # Windows
+sha256sum ports-linux-amd64        # Linux
+certutil -hashfile ports-windows-amd64.exe SHA256   # Windows
 ```
 
 ### Opción B: compilar desde el código
@@ -61,20 +63,20 @@ Requiere Go (la versión de `go.mod`, 1.27.4 o más nueva) y git.
 ```sh
 git clone https://github.com/Migthy-0/puertos.git
 cd puertos
-go build -o puertos .
-./puertos
+go build -o ports .
+./ports
 ```
 
 Para Windows, compila de forma cruzada desde cualquier equipo:
 
 ```sh
-GOOS=windows GOARCH=amd64 go build -o puertos.exe .
+GOOS=windows GOARCH=amd64 go build -o ports.exe .
 ```
 
 Para fijar la versión que muestra la app al compilar (opcional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.4.0" -o puertos .
+go build -ldflags "-X openports/internal/version.Version=0.5.0" -o ports .
 ```
 
 ## Idioma
@@ -82,19 +84,19 @@ go build -ldflags "-X openports/internal/version.Version=0.4.0" -o puertos .
 La app arranca en **inglés**. Para usarla en español elige una de estas formas:
 
 ```sh
-puertos --lang es              # solo para esta ejecución
-export PUERTOS_LANG=es         # para todas (agrégalo a ~/.bashrc o ~/.zshrc)
+ports --lang es              # solo para esta ejecución
+export PORTS_LANG=es         # para todas (agrégalo a ~/.bashrc o ~/.zshrc)
 ```
 
-En PowerShell de Windows usa `$env:PUERTOS_LANG = "es"`.
+En PowerShell de Windows usa `$env:PORTS_LANG = "es"`.
 
-El orden es: primero la bandera `--lang`, luego `PUERTOS_LANG`, y al final inglés. Los valores válidos son `en` y `es` (también `english`, `spanish` y valores tipo locale como `es_MX.UTF-8`). Cualquier otro valor muestra `puertos: unknown language "xx" (supported: en, es)` y termina con código 2 sin abrir la app.
+El orden es: primero la bandera `--lang`, luego `PORTS_LANG`, y al final inglés. `PUERTOS_LANG`, el nombre que se usó hasta la v0.4.0, sigue funcionando como respaldo después de `PORTS_LANG`. Los valores válidos son `en` y `es` (también `english`, `spanish` y valores tipo locale como `es_MX.UTF-8`). Cualquier otro valor muestra `ports: unknown language "xx" (supported: en, es)` y termina con código 2 sin abrir la app.
 
 La versión en inglés de este documento es [README.md](README.md).
 
 ## Uso
 
-Ejecuta `puertos` en una terminal. El pie de pantalla siempre muestra las teclas disponibles.
+Ejecuta `ports` en una terminal. El pie de pantalla siempre muestra las teclas disponibles.
 
 > Los nombres de abajo (pestañas, filas, etiquetas) son los que ves con `--lang es`. En inglés, la app usa sus equivalentes: `all`, `dev`, `critical`, `infra`, `here`, `kept`, etc.
 
@@ -121,7 +123,7 @@ Ejecuta `puertos` en una terminal. El pie de pantalla siempre muestra las teclas
    - `Astro / Vite (npm)`: `npm run dev -- --port {port}`
    - `Next.js (npm)`: `npm run dev -- -p {port}`
    - `Carpeta estática (Python)`: sirve una carpeta con el servidor web incluido en Python
-   - `Contenedor nginx`, `Contenedor PostgreSQL (clave: dev)` y `Contenedor Redis`: ejecutan el contenedor en primer plano con `--rm` y un nombre reconocible como `puertos-nginx-8080`. Usan `docker` si está instalado y `podman` si no.
+   - `Contenedor nginx`, `Contenedor PostgreSQL (clave: dev)` y `Contenedor Redis`: ejecutan el contenedor en primer plano con `--rm` y un nombre reconocible como `ports-nginx-8080`. Usan `docker` si está instalado y `podman` si no.
    - `Personalizado`: un comando vacío para que lo escribas tú
 3. Muévete con `Tab` y define el **puerto** (por defecto 8080), la **carpeta** donde corre el comando (por defecto, la carpeta donde abriste la app) y el **comando** (editable). La última fila, **mantener**, es una casilla (`Espacio` la marca): mira "Mantenerlo vivo" más abajo.
 4. Revisa la línea de vista previa: muestra exactamente qué se va a ejecutar, por ejemplo `se ejecutará: PORT=8080 npm run dev -- --port 8080  en ~/mi-proyecto`.
@@ -138,7 +140,7 @@ Todo lo que levantes lleva la etiqueta `aquí` en la lista y **se detiene al cer
 Marca **mantener** (`Espacio`) en el formulario cuando un puerto levantado deba sobrevivir a la app, por ejemplo en un servidor donde no quieres que el proceso muera al terminar tu sesión SSH.
 
 - El proceso se desprende de la terminal, así que cerrar la app o la sesión SSH no lo detiene.
-- Su salida va a un archivo de registro, `~/.cache/puertos/port-<puerto>.log` en Linux, y la ruta se muestra al iniciarlo.
+- Su salida va a un archivo de registro, `~/.cache/ports/port-<puerto>.log` en Linux, y la ruta se muestra al iniciarlo.
 - Lleva la etiqueta `queda` en la lista. Al salir, la app imprime una línea `sigue vivo: :<puerto>` por cada proceso que dejaste corriendo, para que sepas qué sigue activo.
 - Para detenerlo después, abre la app de nuevo, selecciona el puerto y presiona `Enter`, o usa `kill`.
 
@@ -199,7 +201,8 @@ El proyecto sigue [versionado semántico](https://semver.org/lang/es/). La versi
 
 | Versión | Qué cambió |
 |---|---|
-| v0.4.0 | Inglés por defecto, español con `--lang es` o `PUERTOS_LANG=es`; README en español |
+| v0.5.0 | La app y el binario ahora se llaman `ports` (archivos del release `ports-linux-amd64` y `ports-windows-amd64.exe`); `PORTS_LANG` reemplaza a `PUERTOS_LANG`, que sigue funcionando; los registros van a `~/.cache/ports/`; las plantillas de contenedores se llaman `ports-<tipo>-<puerto>` |
+| v0.4.0 | Inglés por defecto, español con `--lang es` o `PORTS_LANG=es`; README en español |
 | v0.3.0 | Mantener vivo un puerto levantado al cerrar la app (casilla por puerto, archivo de registro), contenedores de Docker y Podman en la lista con `docker stop` / `podman stop`, plantillas de contenedores (nginx, PostgreSQL, Redis) |
 | v0.2.0 | Nuevo aspecto inspirado en dev-tui (fondo transparente, cajas con degradado), levantar un proyecto en un puerto con plantillas, versión visible en la app, bandera `--version` |
 | v0.1.0 | Primer release: lista, filtro, matar con confirmación, etiquetas de riesgo, Linux y Windows |
