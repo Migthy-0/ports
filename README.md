@@ -4,7 +4,7 @@ A terminal app (TUI) that answers *"what is listening on my machine, and where d
 
 One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project; the interface is in Spanish.
 
-**Current version: v0.2.0** (shown in the title of the app, or run `puertos --version`).
+**Current version: v0.3.0** (shown in the title of the app, or run `puertos --version`).
 
 ## What it does
 
@@ -13,7 +13,8 @@ One binary. No daemon, no sudo, and it never opens a network port by itself. Bui
 - Four tabs with live counts: `todos`, `desarrollo`, `críticos` and `infra`. It opens on `desarrollo`.
 - Flags risky processes with evidence, not guesses: `crítico` for system services and `infra` for container networking. Killing one asks for an extra confirmation that explains the consequence.
 - Kills a process only after a confirmation showing its name, PID and command.
-- **Launches a project on a port you choose** (new in v0.2.0), and stops it again when you close the app.
+- **Launches a project on a port you choose**, and stops it again when you close the app, unless you ask it to keep running.
+- **Shows Docker and Podman containers** with their name and image, and stops them with `docker stop` / `podman stop` instead of killing the proxy process.
 - Opens a project folder in your file manager.
 
 ## Install
@@ -70,7 +71,7 @@ GOOS=windows GOARCH=amd64 go build -o puertos.exe .
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.2.0" -o puertos .
+go build -ldflags "-X openports/internal/version.Version=0.3.0" -o puertos .
 ```
 
 ## Use
@@ -100,8 +101,9 @@ Use this when you want a dev server on a specific port, for example port 8080.
    - `Astro / Vite (npm)`: `npm run dev -- --port {port}`
    - `Next.js (npm)`: `npm run dev -- -p {port}`
    - `Carpeta estática (Python)`: serves a folder with Python's built-in web server
+   - `Contenedor nginx`, `Contenedor PostgreSQL (clave: dev)` and `Contenedor Redis`: run the container in the foreground with `--rm` and a recognisable name such as `puertos-nginx-8080`. They use `docker` if it is installed and `podman` otherwise.
    - `Personalizado`: an empty command for you to write
-3. Move with `Tab` and set the **puerto** (default 8080), the **carpeta** where the command runs (default: the folder you started the app in) and the **comando** (editable).
+3. Move with `Tab` and set the **puerto** (default 8080), the **carpeta** where the command runs (default: the folder you started the app in) and the **comando** (editable). The last row, **mantener**, is a checkbox (`Space` toggles it): see "Keep it running" below.
 4. Check the preview line: it shows exactly what will run, such as `se ejecutará: PORT=8080 npm run dev -- --port 8080  en ~/my-project`.
 5. Press `Enter`. The app checks the input, starts the command and waits until the port really accepts connections.
 
@@ -111,21 +113,38 @@ If something goes wrong you get the real reason, not a fake success: an invalid 
 
 Anything you launch is tagged `aquí` in the list and **stops when you close the app**, together with all of its child processes (for example `npm` and the `node` it started). Quit with `q` or `Ctrl+C`.
 
+### Keep it running after you quit
+
+Tick **mantener** (`Space`) in the form when a launched port should outlive the app, for example on a server where you do not want the process to die when your SSH session ends.
+
+- The process is detached from the terminal, so closing the app or the SSH session does not stop it.
+- Its output goes to a log file, `~/.cache/puertos/port-<port>.log` on Linux, and the path is shown when it starts.
+- It is tagged `queda` in the list. When you quit, the app prints one `sigue vivo: :<port>` line per kept process, so you know what is still running.
+- To stop it later, open the app again, select the port and press `Enter`, or use `kill`.
+
+Unticked (the default) keeps the old behaviour: it dies with the app.
+
+### Containers
+
+If `docker` or `podman` is installed, the app asks it which containers publish ports and shows them under a `contenedores` group, with the container name and the image, tagged with the tool's name. Pressing `Enter` on one asks `¿Detener este contenedor?` and runs `docker stop <name>` (or `podman stop`). Normal processes keep the usual kill flow.
+
+If the tool is installed but fails (daemon stopped, no permission to the socket), the list still works and the top box shows a `contenedores :` line with the reason. If neither tool is installed, nothing is shown and nothing breaks.
+
 ## Keys
 
 | Key | Action |
 |---|---|
 | `↑` `↓` / `j` `k` | move |
 | `←` `→` / `Tab` `Shift+Tab` / `1`-`4` | switch tab |
-| `Enter` | stop the selected process (asks first) |
-| `n` | launch a project on a port |
+| `Enter` | stop the selected process or container (asks first) |
+| `n` | launch a project or container on a port |
 | `o` | open the project folder |
 | `r` | refresh |
 | `/` | filter inside the tab (`esc` clears) |
 | `d` | jump to `desarrollo` |
 | `q` / `Ctrl+C` | quit (also stops what you launched) |
 
-In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Enter` launch · `Esc` cancel.
+In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Space` keep running after quit · `Enter` launch · `Esc` cancel.
 
 ## What differs per platform
 
@@ -138,13 +157,21 @@ In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous
 | Launch a command | `sh -c`, own process group | `cmd /C` |
 | Stop what you launched | signal the whole process group | `taskkill /T` |
 | Open a folder | `xdg-open` | `explorer` |
+| Keep a launched process alive | new session (`setsid`) | detached process |
+| Containers | `docker ps` / `podman ps` | `docker ps` / `podman ps` |
 
 ### Honest limits on Windows
 
 - **No working directory.** Windows does not expose a process's folder, so ports appear under "sin proyecto" instead of an invented project, and "abrir carpeta" is unavailable.
 - **Ownership is not verified.** The safety warning comes from the risk tags (`crítico` for services, `infra` for container plumbing).
 - **No graceful signal.** `taskkill` is closer to closing a window than to `SIGTERM`; some programs ignore it, and the app reports the real error.
-- **Launching is compiled and unit-tested on Linux only.** The Windows launcher compiles (`GOOS=windows go vet ./...`), but its behaviour, such as `cmd /C` quoting and `taskkill /T` reaching the children of `npm`, has not been proven on a real Windows machine yet.
+- **Launching is compiled and unit-tested on Linux only.** The Windows launcher compiles (`GOOS=windows go vet ./...`), but its behaviour, such as `cmd /C` quoting, `taskkill /T` reaching the children of `npm`, and the detached "mantener" mode, has not been proven on a real Windows machine yet.
+
+### Honest limits for containers
+
+- Podman was tested against a real container. Docker uses the same commands and is covered by unit tests with a fake CLI, but it has not been run against a real Docker daemon yet.
+- With both tools installed, each refresh asks both in turn (each call has a 3 second limit).
+- A container started in the foreground by a template stops when the app stops it with a signal. If the app is killed without any chance to clean up, the container may keep running; stop it with `docker stop <name>`.
 
 ## Versioning
 
@@ -152,6 +179,7 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
+| v0.3.0 | Keep a launched port running after the app closes (per-port checkbox, log file), Docker and Podman containers in the list with `docker stop` / `podman stop`, container launch templates (nginx, PostgreSQL, Redis) |
 | v0.2.0 | New look inspired by dev-tui (transparent background, gradient boxes), launch a project on a port with a template combobox, version shown in the app, `--version` flag |
 | v0.1.0 | First release: list, filter, kill with confirmation, risk tags, Linux and Windows |
 
@@ -168,8 +196,8 @@ The parsers for both platforms are pure functions tested on any operating system
 
 Layout:
 
-- `internal/ports`: reads the system and classifies risk (platform code behind build tags, pure parsers shared).
-- `internal/launch`: starts a command on a port and stops its whole process tree.
+- `internal/ports`: reads the system, classifies risk and talks to `docker` / `podman` (platform code behind build tags, pure parsers shared).
+- `internal/launch`: starts a command on a port, optionally detached, and stops its whole process tree.
 - `internal/ui`: the Bubble Tea interface.
 - `internal/version`: the version.
 
