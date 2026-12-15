@@ -53,7 +53,7 @@ func TestPreviewMentionsLogOnlyWhenChecked(t *testing.T) {
 	}
 	m, _ = press(m, "tab", "tab", "tab", "tab", " ")
 	v := m.View()
-	if !strings.Contains(v, "seguirá vivo al cerrar") || !strings.Contains(v, "log: ~/.cache/puertos/port-8080.log") {
+	if !strings.Contains(v, "seguirá vivo al cerrar") || !strings.Contains(v, "log: ~/.cache/ports/port-8080.log") {
 		t.Errorf("marcada debía mencionar el log con ~:\n%s", v)
 	}
 	assertFormFits(t, m, 130)
@@ -105,7 +105,7 @@ func TestQuedaTagAndLegendOnlyForKept(t *testing.T) {
 	m.tab = tabAll
 	m.all = []ports.Port{{Port: 8080, Protocol: "tcp", PID: 1, Process: "python3", Launched: true, Kept: true}}
 	v := m.View()
-	if !strings.Contains(v, "queda") || !strings.Contains(v, "levantado desde puertos, sigue vivo al salir") {
+	if !strings.Contains(v, "queda") || !strings.Contains(v, "levantado desde ports, sigue vivo al salir") {
 		t.Errorf("faltó la leyenda de queda:\n%s", v)
 	}
 	if strings.Contains(v, "se cierra al salir") {

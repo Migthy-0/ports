@@ -89,9 +89,9 @@ var Templates = []Template{
 	{"launch.tpl.astro", "npm run dev -- --port {port}"},
 	{"launch.tpl.next", "npm run dev -- -p {port}"},
 	{"launch.tpl.static", pythonBin + " -m http.server {port}"},
-	{"launch.tpl.nginx", ContainerCLI + " run --rm --name puertos-nginx-{port} -p {port}:80 nginx"},
-	{"launch.tpl.postgres", ContainerCLI + " run --rm --name puertos-postgres-{port} -p {port}:5432 -e POSTGRES_PASSWORD=dev postgres"},
-	{"launch.tpl.redis", ContainerCLI + " run --rm --name puertos-redis-{port} -p {port}:6379 redis"},
+	{"launch.tpl.nginx", ContainerCLI + " run --rm --name ports-nginx-{port} -p {port}:80 nginx"},
+	{"launch.tpl.postgres", ContainerCLI + " run --rm --name ports-postgres-{port} -p {port}:5432 -e POSTGRES_PASSWORD=dev postgres"},
+	{"launch.tpl.redis", ContainerCLI + " run --rm --name ports-redis-{port} -p {port}:6379 redis"},
 	{"launch.tpl.custom", ""},
 }
 
@@ -123,13 +123,13 @@ func (b *tailBuffer) String() string {
 }
 
 // LogFile is where the output of a kept process on the port is written:
-// <user cache dir>/puertos/port-<port>.log.
+// <user cache dir>/ports/port-<port>.log.
 func LogFile(port int) string {
 	dir, err := os.UserCacheDir()
 	if err != nil || dir == "" {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "puertos", "port-"+strconv.Itoa(port)+".log")
+	return filepath.Join(dir, "ports", "port-"+strconv.Itoa(port)+".log")
 }
 
 // openLog creates the log file (directory 0700, file 0600), truncating it.

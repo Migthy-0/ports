@@ -1,4 +1,4 @@
-// Command puertos is a terminal app that shows which processes are
+// Command ports is a terminal app that shows which processes are
 // listening on the machine and lets you stop them.
 package main
 
@@ -16,13 +16,13 @@ import (
 func main() {
 	lang, args, err := resolveLanguage(os.Args[1:], os.Getenv)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "puertos:", err)
+		fmt.Fprintln(os.Stderr, "ports:", err)
 		os.Exit(2)
 	}
 	i18n.Set(lang)
 
 	if len(args) > 0 && (args[0] == "--version" || args[0] == "-v") {
-		fmt.Println("puertos", version.String())
+		fmt.Println("ports", version.String())
 		return
 	}
 
@@ -39,7 +39,7 @@ func main() {
 		fmt.Println(i18n.T("main.kept_hint"))
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "puertos:", err)
+		fmt.Fprintln(os.Stderr, "ports:", err)
 		os.Exit(1)
 	}
 }

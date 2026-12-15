@@ -432,11 +432,11 @@ func TestLaunchedPortGetsTagAndLegend(t *testing.T) {
 	m := New()
 	m.tab = tabAll
 	m.all = []ports.Port{{Port: 8080, Protocol: "tcp", PID: 1, Process: "python3", Launched: true}}
-	if v := m.View(); !strings.Contains(v, "aquí") || !strings.Contains(v, "levantado desde puertos, se cierra al salir") {
+	if v := m.View(); !strings.Contains(v, "aquí") || !strings.Contains(v, "levantado desde ports, se cierra al salir") {
 		t.Errorf("faltó la etiqueta o la leyenda:\n%s", v)
 	}
 	m.all[0].Launched = false
-	if strings.Contains(m.View(), "levantado desde puertos") {
+	if strings.Contains(m.View(), "levantado desde ports") {
 		t.Errorf("la leyenda no debía aparecer sin puertos levantados aquí")
 	}
 }

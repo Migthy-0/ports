@@ -368,3 +368,31 @@ func TestViewShowsVersion(t *testing.T) {
 		t.Errorf("la pantalla no muestra la versión %q", version.String())
 	}
 }
+
+func TestTitleBarShowsProductNameInBothLanguages(t *testing.T) {
+	want := "ports " + version.String()
+	for _, lang := range []string{"en", "es"} {
+		t.Run(lang, func(t *testing.T) {
+			if lang == "en" {
+				useEnglish(t)
+			}
+			m := New()
+			m.all = sample()
+			m.lastRefresh = time.Now()
+			m.width = 120
+			first := ""
+			for _, l := range strings.Split(m.View(), "\n") {
+				if strings.Contains(l, version.String()) {
+					first = l
+					break
+				}
+			}
+			if !strings.Contains(first, want) {
+				t.Errorf("la barra de título no muestra %q: %q", want, first)
+			}
+			if strings.Contains(strings.ToLower(first), "puertos") {
+				t.Errorf("la barra de título no debe contener 'puertos': %q", first)
+			}
+		})
+	}
+}

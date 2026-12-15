@@ -52,7 +52,7 @@ func TestLaunchedPortIsTaggedAfterReload(t *testing.T) {
 	m.tab = tabAll
 	m, _ = feed(m, portsLoadedMsg{list: []ports.Port{{Port: port, Protocol: "tcp", PID: 1, Process: "python3"}}})
 	v := m.View()
-	if !strings.Contains(v, "aquí") || !strings.Contains(v, "levantado desde puertos, se cierra al salir") {
+	if !strings.Contains(v, "aquí") || !strings.Contains(v, "levantado desde ports, se cierra al salir") {
 		t.Errorf("el puerto levantado debía marcarse:\n%s", v)
 	}
 }

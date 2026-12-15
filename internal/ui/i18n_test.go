@@ -66,7 +66,7 @@ func TestEnglishListView(t *testing.T) {
 	v := m.View()
 	for _, want := range []string{
 		"all", "dev", "critical", "infra", "PORT", "PROCESS", "COMMAND", "PID",
-		"puertos", "Ports", "last refresh", "filter", "quit", "tabs", "no project",
+		"ports", "Ports", "last refresh", "filter", "quit", "tabs", "no project",
 	} {
 		if !strings.Contains(v, want) {
 			t.Errorf("English list view lacks %q:\n%s", want, v)

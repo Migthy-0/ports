@@ -7,10 +7,15 @@ import (
 	"openports/internal/i18n"
 )
 
-const langEnv = "PUERTOS_LANG"
+const (
+	langEnv = "PORTS_LANG"
+	// legacyLangEnv is the name shipped up to v0.4.0; it stays as a fallback.
+	legacyLangEnv = "PUERTOS_LANG"
+)
 
 // resolveLanguage picks the display language: the --lang flag (either
-// "--lang <v>" or "--lang=<v>"), then the PUERTOS_LANG variable, then English.
+// "--lang <v>" or "--lang=<v>"), then the PORTS_LANG variable, then the legacy
+// PUERTOS_LANG variable, then English.
 // It returns the arguments left after removing the flag. The environment is
 // only read when the flag is absent, so a bad variable cannot override a good
 // flag.
@@ -34,6 +39,9 @@ func resolveLanguage(args []string, env func(string) string) (i18n.Lang, []strin
 	}
 	if !found {
 		value = env(langEnv)
+		if strings.TrimSpace(value) == "" {
+			value = env(legacyLangEnv)
+		}
 		if strings.TrimSpace(value) == "" {
 			return i18n.EN, rest, nil
 		}

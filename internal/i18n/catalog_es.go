@@ -56,7 +56,7 @@ var catalogES = map[string]string{
 	"ui.tab.infra":    "infra",
 
 	// ui: list screen
-	"ui.title":                "puertos %s · qué está escuchando en tu compu",
+	"ui.title":                "ports %s · qué está escuchando en tu compu",
 	"ui.box.ports":            "Puertos",
 	"ui.status.refresh":       "último refresco hace %s",
 	"ui.status.manual":        "  ·  manual con r",
@@ -85,8 +85,8 @@ var catalogES = map[string]string{
 	"ui.tag.infra":        "infra",
 	"ui.tag.here":         "aquí",
 	"ui.tag.kept":         "queda",
-	"ui.legend.here":      " levantado desde puertos, se cierra al salir",
-	"ui.legend.kept":      " levantado desde puertos, sigue vivo al salir",
+	"ui.legend.here":      " levantado desde ports, se cierra al salir",
+	"ui.legend.kept":      " levantado desde ports, sigue vivo al salir",
 	"ui.legend.container": " contenedor, Enter lo detiene con %s stop",
 	"ui.legend.dev":       " desarrollo",
 	"ui.legend.infra":     " red de contenedores",
@@ -147,5 +147,5 @@ var catalogES = map[string]string{
 	"ui.err.open_dir": "no se pudo abrir la carpeta: %s",
 
 	// main
-	"main.kept_hint": "ciérralo desde puertos con Enter, o con kill",
+	"main.kept_hint": "ciérralo desde ports con Enter, o con kill",
 }

@@ -118,8 +118,8 @@ func TestContainerTemplatesPublishThePortAndNameTheContainer(t *testing.T) {
 		if !strings.Contains(tpl.Command, "--rm") {
 			t.Errorf("%q debe usar --rm para no dejar contenedores muertos: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
-		if !strings.Contains(tpl.Command, "--name puertos-") || !strings.Contains(tpl.Command, "-{port}") {
-			t.Errorf("%q debe nombrar el contenedor puertos-<tipo>-{port}: %q", i18n.T(tpl.LabelKey), tpl.Command)
+		if !strings.Contains(tpl.Command, "--name ports-") || !strings.Contains(tpl.Command, "-{port}") {
+			t.Errorf("%q debe nombrar el contenedor ports-<tipo>-{port}: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
 	}
 	if found < 3 {

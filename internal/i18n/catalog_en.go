@@ -56,7 +56,7 @@ var catalogEN = map[string]string{
 	"ui.tab.infra":    "infra",
 
 	// ui: list screen
-	"ui.title":                "puertos %s · what is listening on your computer",
+	"ui.title":                "ports %s · what is listening on your computer",
 	"ui.box.ports":            "Ports",
 	"ui.status.refresh":       "last refresh %s ago",
 	"ui.status.manual":        "  ·  manual with r",
@@ -85,8 +85,8 @@ var catalogEN = map[string]string{
 	"ui.tag.infra":        "infra",
 	"ui.tag.here":         "here",
 	"ui.tag.kept":         "kept",
-	"ui.legend.here":      " started from puertos, closes on exit",
-	"ui.legend.kept":      " started from puertos, stays alive on exit",
+	"ui.legend.here":      " started from ports, closes on exit",
+	"ui.legend.kept":      " started from ports, stays alive on exit",
 	"ui.legend.container": " container, Enter stops it with %s stop",
 	"ui.legend.dev":       " development",
 	"ui.legend.infra":     " container network",
@@ -147,5 +147,5 @@ var catalogEN = map[string]string{
 	"ui.err.open_dir": "could not open the folder: %s",
 
 	// main
-	"main.kept_hint": "close it from puertos with Enter, or with kill",
+	"main.kept_hint": "close it from ports with Enter, or with kill",
 }
