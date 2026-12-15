@@ -18,6 +18,14 @@ func shellCommand(command string) *exec.Cmd {
 	return cmd
 }
 
+// detach starts the command in a new process group without a console.
+func detach(cmd *exec.Cmd) {
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.CreationFlags = 0x00000200 | 0x00000008 // CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
+}
+
 func terminateTree(cmd *exec.Cmd) {
 	taskkill(cmd, false)
 }

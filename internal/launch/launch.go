@@ -8,9 +8,11 @@ package launch
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,6 +25,10 @@ type Spec struct {
 	Port    int
 	Dir     string
 	Command string
+
+	// Keep detaches the process so it survives the TUI: it gets its own
+	// session and its output goes to LogFile(Port).
+	Keep bool
 }
 
 // Expanded returns the command with every {port} replaced by the port number.
@@ -94,10 +100,57 @@ func (b *tailBuffer) String() string {
 	return strings.TrimSpace(string(b.buf))
 }
 
+// LogFile is where the output of a kept process on the port is written:
+// <user cache dir>/puertos/port-<port>.log.
+func LogFile(port int) string {
+	dir, err := os.UserCacheDir()
+	if err != nil || dir == "" {
+		dir = os.TempDir()
+	}
+	return filepath.Join(dir, "puertos", "port-"+strconv.Itoa(port)+".log")
+}
+
+// openLog creates the log file (directory 0700, file 0600), truncating it.
+func openLog(port int) (*os.File, error) {
+	path := LogFile(port)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
+// readTail returns the last outputTail bytes of the file, trimmed.
+func readTail(path string) string {
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.Size() > outputTail {
+		_, _ = f.Seek(info.Size()-outputTail, 0)
+	}
+	b, _ := io.ReadAll(io.LimitReader(f, outputTail))
+	return strings.TrimSpace(string(b))
+}
+
 type process struct {
-	cmd  *exec.Cmd
-	done chan struct{} // closed when the process has exited
-	out  *tailBuffer
+	cmd     *exec.Cmd
+	done    chan struct{} // closed when the process has exited
+	out     *tailBuffer   // nil for kept processes: their output is in logPath
+	keep    bool
+	logPath string
+}
+
+// output is the recent output of the process, wherever it is stored.
+func (p *process) output() string {
+	if p.keep {
+		return readTail(p.logPath)
+	}
+	return p.out.String()
 }
 
 // Launcher starts commands and tracks them by port.
@@ -126,13 +179,29 @@ func (l *Launcher) Start(s Spec) error {
 	cmd := shellCommand(s.Expanded())
 	cmd.Dir = s.Dir
 	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(s.Port))
-	out := &tailBuffer{}
-	cmd.Stdout, cmd.Stderr = out, out
+	p := &process{cmd: cmd, done: make(chan struct{}), keep: s.Keep}
 	cmd.WaitDelay = 500 * time.Millisecond
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("no se pudo ejecutar el comando: %w", err)
+	if s.Keep {
+		logFile, err := openLog(s.Port)
+		if err != nil {
+			return fmt.Errorf("no se pudo crear el log %s: %w", LogFile(s.Port), err)
+		}
+		p.logPath = LogFile(s.Port)
+		detach(cmd)
+		cmd.Stdin = nil // /dev/null
+		cmd.Stdout, cmd.Stderr = logFile, logFile
+		err = cmd.Start()
+		logFile.Close() // the child keeps its own copy
+		if err != nil {
+			return fmt.Errorf("no se pudo ejecutar el comando: %w", err)
+		}
+	} else {
+		p.out = &tailBuffer{}
+		cmd.Stdout, cmd.Stderr = p.out, p.out
+		if err := cmd.Start(); err != nil {
+			return fmt.Errorf("no se pudo ejecutar el comando: %w", err)
+		}
 	}
-	p := &process{cmd: cmd, done: make(chan struct{}), out: out}
 	go func() {
 		_ = cmd.Wait()
 		close(p.done)
@@ -147,13 +216,19 @@ func (l *Launcher) Start(s Spec) error {
 		case <-p.done:
 			code := cmd.ProcessState.ExitCode()
 			msg := fmt.Sprintf("el comando terminó antes de abrir el puerto %d (código %d)", s.Port, code)
-			if o := out.String(); o != "" {
+			if o := p.output(); o != "" {
 				msg += ": " + o
 			}
 			return errors.New(msg)
 		case <-timeout.C:
 			stopTree(p)
-			return fmt.Errorf("el puerto %d no quedó escuchando después de %s", s.Port, l.StartTimeout.Round(time.Millisecond))
+			msg := fmt.Sprintf("el puerto %d no quedó escuchando después de %s", s.Port, l.StartTimeout.Round(time.Millisecond))
+			if p.keep {
+				if o := p.output(); o != "" {
+					msg += ": " + o
+				}
+			}
+			return errors.New(msg)
 		case <-tick.C:
 			if accepts(s.Port) {
 				l.register(s.Port, p)
@@ -196,6 +271,42 @@ func (l *Launcher) Running(port int) bool {
 	return ok
 }
 
+// LogPath is the log file of a port launched with Keep, or "" otherwise.
+func (l *Launcher) LogPath(port int) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if p, ok := l.procs[port]; ok && p.keep {
+		return p.logPath
+	}
+	return ""
+}
+
+// Kept returns the ports of the processes launched with Keep, sorted.
+func (l *Launcher) Kept() []int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var ports []int
+	for port, p := range l.procs {
+		if p.keep {
+			ports = append(ports, port)
+		}
+	}
+	sort.Ints(ports)
+	return ports
+}
+
+// Stop stops one launched process (kept or not) and its children, and
+// forgets it. Unknown ports are ignored.
+func (l *Launcher) Stop(port int) {
+	l.mu.Lock()
+	p, ok := l.procs[port]
+	delete(l.procs, port)
+	l.mu.Unlock()
+	if ok {
+		stopTree(p)
+	}
+}
+
 // Ports returns the launched ports, sorted.
 func (l *Launcher) Ports() []int {
 	l.mu.Lock()
@@ -208,11 +319,17 @@ func (l *Launcher) Ports() []int {
 	return ports
 }
 
-// StopAll stops every launched process and its children. Safe to call twice.
+// StopAll stops every launched process that was not kept, and its children.
+// Kept processes are left alone and stay registered. Safe to call twice.
 func (l *Launcher) StopAll() {
 	l.mu.Lock()
-	procs := l.procs
-	l.procs = map[int]*process{}
+	var procs []*process
+	for port, p := range l.procs {
+		if !p.keep {
+			procs = append(procs, p)
+			delete(l.procs, port)
+		}
+	}
 	l.mu.Unlock()
 
 	var wg sync.WaitGroup

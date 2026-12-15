@@ -28,6 +28,8 @@ type Port struct {
 
 	// Launched is set by the UI for ports started from this program.
 	Launched bool `json:"launched"`
+	// Kept is set with Launched when the process outlives the TUI.
+	Kept bool `json:"kept"`
 
 	// Risk explains how dangerous it is to stop this process.
 	Risk       string `json:"risk"`

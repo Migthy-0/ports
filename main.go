@@ -23,6 +23,13 @@ func main() {
 	_, err := p.Run()
 	// Always stop what was launched, also when Run failed or was signalled.
 	model.Shutdown()
+	// Kept processes survive Shutdown: tell the user, on the normal terminal.
+	if kept := model.KeptSummary(); len(kept) > 0 {
+		for _, line := range kept {
+			fmt.Println(line)
+		}
+		fmt.Println("ciérralo desde puertos con Enter, o con kill")
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "puertos:", err)
 		os.Exit(1)

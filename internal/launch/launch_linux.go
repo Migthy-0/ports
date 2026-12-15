@@ -28,3 +28,10 @@ func killTree(cmd *exec.Cmd) {
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
 }
+
+// detach puts the command in its own session, so it survives the TUI and a
+// closed terminal or SSH session. The session leader is also the leader of
+// its process group, so the tree can still be signalled with -pid.
+func detach(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+}

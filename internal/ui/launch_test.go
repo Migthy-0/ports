@@ -123,8 +123,8 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 func TestNOpensFormAndEscClosesIt(t *testing.T) {
 	m := openForm(t, 110)
-	for _, want := range []string{"plantilla", "puerto", "carpeta", "comando", "‹ Astro / Vite (npm) ›", "8080",
-		"Tab: siguiente  ·  ←→: plantilla  ·  Enter: levantar  ·  Esc: cancelar"} {
+	for _, want := range []string{"plantilla", "puerto", "carpeta", "comando", "mantener", "‹ Astro / Vite (npm) ›", "8080",
+		"Tab: siguiente  ·  ←→: plantilla  ·  Espacio: mantener  ·  Enter: levantar  ·  Esc: cancelar"} {
 		if !strings.Contains(m.View(), want) {
 			t.Errorf("el formulario no muestra %q:\n%s", want, m.View())
 		}

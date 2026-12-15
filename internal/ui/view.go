@@ -42,6 +42,8 @@ var (
 	stGroup    = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
 	stBand     = lipgloss.NewStyle().Foreground(colOverlay)
 	stLaunched = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stKept     = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
+	stOk       = lipgloss.NewStyle().Foreground(colGreen)
 	stMarker   = lipgloss.NewStyle().Bold(true).Foreground(colPink)
 	stDev      = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
 	stInfra    = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
@@ -78,6 +80,9 @@ func (m Model) View() string {
 	}
 	if m.errMsg != "" {
 		status = append(status, stDanger.Render("! "+m.errMsg))
+	}
+	if m.notice != "" {
+		status = append(status, stOk.Render(truncate(m.notice, inner)))
 	}
 
 	var lines []string
@@ -238,7 +243,9 @@ func (m Model) legendLine(inner int) string {
 	}
 
 	for _, p := range m.visible() {
-		if p.Launched {
+		if p.Kept {
+			seen["queda"] = true
+		} else if p.Launched {
 			seen["aquí"] = true
 		}
 	}
@@ -246,6 +253,9 @@ func (m Model) legendLine(inner int) string {
 	var parts []string
 	if seen["aquí"] {
 		parts = append(parts, stLaunched.Render("aquí")+stLegend.Render(" levantado desde puertos, se cierra al salir"))
+	}
+	if seen["queda"] {
+		parts = append(parts, stKept.Render("queda")+stLegend.Render(" levantado desde puertos, sigue vivo al salir"))
 	}
 	if seen["dev"] {
 		parts = append(parts, stDev.Render("dev")+stLegend.Render(" desarrollo"))
@@ -291,6 +301,9 @@ func (m Model) listBudget() int {
 	// tabs, blank, status box (4), blank, list box borders (2), legend, footer
 	chrome := 1 + 1 + 4 + 1 + 2 + 1 + 1
 	if m.errMsg != "" {
+		chrome++
+	}
+	if m.notice != "" {
 		chrome++
 	}
 	budget := m.height - chrome
@@ -487,7 +500,9 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	}
 
 	var tags []string
-	if p.Launched {
+	if p.Kept {
+		tags = append(tags, stKept.Render("queda"))
+	} else if p.Launched {
 		tags = append(tags, stLaunched.Render("aquí"))
 	}
 	if p.IsDev && hideTag != "dev" {

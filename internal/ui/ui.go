@@ -62,6 +62,7 @@ type Model struct {
 	lastRefresh time.Time
 	loading     bool
 	errMsg      string
+	notice      string // one-line success message, cleared on the next key
 
 	width, height int
 }
@@ -132,6 +133,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	m.notice = ""
 	if m.filterOn {
 		switch key.String() {
 		case "esc", "enter":

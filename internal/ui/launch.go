@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,7 @@ const (
 	rowPort
 	rowDir
 	rowCommand
+	rowKeep
 	rowCount
 )
 
@@ -31,7 +33,7 @@ const (
 	maxErrorLines     = 8
 )
 
-var formLabels = [rowCount]string{"plantilla", "puerto", "carpeta", "comando"}
+var formLabels = [rowCount]string{"plantilla", "puerto", "carpeta", "comando", "mantener"}
 
 // launchForm is the state of the "levantar un puerto" screen.
 type launchForm struct {
@@ -39,6 +41,7 @@ type launchForm struct {
 	port     textinput.Model
 	dir      textinput.Model
 	command  textinput.Model
+	keep     bool // checkbox: the process outlives the TUI
 	focus    int
 	busy     bool
 	err      string
@@ -47,6 +50,7 @@ type launchForm struct {
 // launchResultMsg is the outcome of Launcher.Start.
 type launchResultMsg struct {
 	port int
+	keep bool
 	err  error
 }
 
@@ -83,6 +87,19 @@ func (m Model) Shutdown() {
 	if m.launcher != nil {
 		m.launcher.StopAll()
 	}
+}
+
+// KeptSummary describes, one line per port, the processes that stay alive
+// after the TUI quits, for printing to the normal terminal.
+func (m Model) KeptSummary() []string {
+	if m.launcher == nil {
+		return nil
+	}
+	var lines []string
+	for _, port := range m.launcher.Kept() {
+		lines = append(lines, "sigue vivo: :"+strconv.Itoa(port)+"  (log: "+tildeHome(launch.LogFile(port))+")")
+	}
+	return lines
 }
 
 // openLaunch shows the form with a clean error line.
@@ -139,6 +156,12 @@ func (m Model) handleLaunchKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	switch f.focus {
+	case rowKeep:
+		switch key.String() {
+		case " ", "x":
+			f.keep = !f.keep
+		}
+		return m, nil
 	case rowTemplate:
 		switch key.String() {
 		case "right":
@@ -209,7 +232,17 @@ func (f launchForm) spec() (launch.Spec, bool) {
 		Port:    port,
 		Dir:     expandHome(f.dir.Value()),
 		Command: strings.TrimSpace(f.command.Value()),
+		Keep:    f.keep,
 	}, err == nil
+}
+
+// portNumber is the typed port, or the default when it is not a number yet.
+func (f launchForm) portNumber() int {
+	port, err := strconv.Atoi(strings.TrimSpace(f.port.Value()))
+	if err != nil {
+		port, _ = strconv.Atoi(defaultLaunchPort)
+	}
+	return port
 }
 
 // startLaunch runs the launcher in a command: Start can block for seconds.
@@ -226,7 +259,7 @@ func (m Model) startLaunch() (tea.Model, tea.Cmd) {
 	m.form.busy = true
 	launcher := m.launcher
 	return m, func() tea.Msg {
-		return launchResultMsg{port: spec.Port, err: launcher.Start(spec)}
+		return launchResultMsg{port: spec.Port, keep: spec.Keep, err: launcher.Start(spec)}
 	}
 }
 
@@ -239,6 +272,10 @@ func (m Model) onLaunchResult(msg launchResultMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.errMsg = ""
+	m.notice = "levantado en :" + strconv.Itoa(msg.port)
+	if msg.keep {
+		m.notice += "  · sigue vivo al cerrar · log: " + tildeHome(launch.LogFile(msg.port))
+	}
 	m.form = newLaunchForm()
 	m.screen = viewList
 	return m, loadPorts
@@ -246,8 +283,13 @@ func (m Model) onLaunchResult(msg launchResultMsg) (tea.Model, tea.Cmd) {
 
 // markLaunched flags the ports this program started.
 func (m Model) markLaunched(list []ports.Port) {
+	var kept []int
+	if m.launcher != nil {
+		kept = m.launcher.Kept()
+	}
 	for i := range list {
 		list[i].Launched = m.launcher != nil && m.launcher.Running(list[i].Port)
+		list[i].Kept = list[i].Launched && slices.Contains(kept, list[i].Port)
 	}
 }
 
@@ -336,8 +378,13 @@ func (m Model) launchView() string {
 		row(rowPort, input(f.port)),
 		row(rowDir, input(f.dir)),
 		row(rowCommand, input(f.command)),
+		row(rowKeep, stLabel.Render(truncate(checkbox(f.keep)+" seguir vivo al cerrar la TUI", valueW))),
 		"",
 		m.previewLine(inner),
+	}
+	if f.keep {
+		// Its own line: the command line above is usually already full.
+		lines = append(lines, stLabel.Render(truncate("seguirá vivo al cerrar · log: "+tildeHome(launch.LogFile(m.form.portNumber())), inner)))
 	}
 
 	switch {
@@ -358,7 +405,7 @@ func (m Model) launchView() string {
 		}
 	}
 
-	footer := stDim.Render(truncate("Tab: siguiente  ·  ←→: plantilla  ·  Enter: levantar  ·  Esc: cancelar", bw))
+	footer := stDim.Render(truncate("Tab: siguiente  ·  ←→: plantilla  ·  Espacio: mantener  ·  Enter: levantar  ·  Esc: cancelar", m.boxWidth()))
 	block := strings.Join(append(makeBox("Levantar un puerto", stBoxName, lines, bw), "", footer), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, block))
@@ -375,4 +422,11 @@ func (m Model) previewLine(inner int) string {
 	}
 	text := "se ejecutará: PORT=" + strconv.Itoa(spec.Port) + " " + spec.Expanded() + "  en " + strings.TrimSpace(m.form.dir.Value())
 	return stLabel.Render(truncate(text, inner))
+}
+
+func checkbox(on bool) string {
+	if on {
+		return "[x]"
+	}
+	return "[ ]"
 }
