@@ -5,6 +5,8 @@ package ports
 import (
 	"fmt"
 	"os/exec"
+
+	"openports/internal/i18n"
 )
 
 // listenSockets runs `ss -tulpn` and parses its output.
@@ -12,7 +14,7 @@ import (
 func listenSockets() ([]rawSocket, error) {
 	out, err := exec.Command("ss", "-tulpn").Output()
 	if err != nil {
-		return nil, fmt.Errorf("ss falló: %w", err)
+		return nil, fmt.Errorf(i18n.T("ports.err.ss_failed"), err)
 	}
 	return parseSS(string(out))
 }

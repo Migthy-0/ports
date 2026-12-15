@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"openports/internal/i18n"
 )
 
 // freePort asks the OS for a port nobody is using right now.
@@ -95,7 +97,7 @@ func TestTemplatesAreUsable(t *testing.T) {
 	}
 	for _, tpl := range Templates[:len(Templates)-1] {
 		if !strings.Contains(tpl.Command, "{port}") {
-			t.Errorf("la plantilla %q no usa {port}: %q", tpl.Label, tpl.Command)
+			t.Errorf("la plantilla %q no usa {port}: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
 	}
 }
@@ -103,21 +105,21 @@ func TestTemplatesAreUsable(t *testing.T) {
 func TestContainerTemplatesPublishThePortAndNameTheContainer(t *testing.T) {
 	var found int
 	for _, tpl := range Templates {
-		if !strings.HasPrefix(tpl.Label, "Contenedor") {
+		if !strings.HasPrefix(i18n.T(tpl.LabelKey), "Contenedor") {
 			continue
 		}
 		found++
 		if !strings.HasPrefix(tpl.Command, ContainerCLI+" run ") {
-			t.Errorf("%q no usa la herramienta de contenedores detectada (%s): %q", tpl.Label, ContainerCLI, tpl.Command)
+			t.Errorf("%q no usa la herramienta de contenedores detectada (%s): %q", i18n.T(tpl.LabelKey), ContainerCLI, tpl.Command)
 		}
 		if !strings.Contains(tpl.Command, "-p {port}:") {
-			t.Errorf("%q no publica el puerto elegido: %q", tpl.Label, tpl.Command)
+			t.Errorf("%q no publica el puerto elegido: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
 		if !strings.Contains(tpl.Command, "--rm") {
-			t.Errorf("%q debe usar --rm para no dejar contenedores muertos: %q", tpl.Label, tpl.Command)
+			t.Errorf("%q debe usar --rm para no dejar contenedores muertos: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
 		if !strings.Contains(tpl.Command, "--name puertos-") || !strings.Contains(tpl.Command, "-{port}") {
-			t.Errorf("%q debe nombrar el contenedor puertos-<tipo>-{port}: %q", tpl.Label, tpl.Command)
+			t.Errorf("%q debe nombrar el contenedor puertos-<tipo>-{port}: %q", i18n.T(tpl.LabelKey), tpl.Command)
 		}
 	}
 	if found < 3 {

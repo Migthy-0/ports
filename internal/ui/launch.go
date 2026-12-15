@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"openports/internal/i18n"
 	"openports/internal/launch"
 	"openports/internal/ports"
 )
@@ -372,7 +373,7 @@ func (m Model) launchView() string {
 		return truncate(in.View(), valueW)
 	}
 
-	combo := launch.Templates[f.template].Label
+	combo := i18n.T(launch.Templates[f.template].LabelKey)
 	lines := []string{
 		row(rowTemplate, stDim.Render("‹ ")+stStrong.Render(truncate(combo, valueW-4))+stDim.Render(" ›")),
 		row(rowPort, input(f.port)),

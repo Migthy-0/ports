@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"openports/internal/i18n"
 )
 
 // parseSS turns the text output of `ss -tulpn` into rawSocket values.
@@ -40,11 +42,11 @@ func parseSS(output string) ([]rawSocket, error) {
 func parsePort(addr string) (int, error) {
 	idx := strings.LastIndex(addr, ":")
 	if idx == -1 || idx == len(addr)-1 {
-		return 0, fmt.Errorf("no hay puerto en %q", addr)
+		return 0, fmt.Errorf(i18n.T("ports.err.no_port_in"), addr)
 	}
 	port, err := strconv.Atoi(addr[idx+1:])
 	if err != nil {
-		return 0, fmt.Errorf("puerto inválido en %q: %w", addr, err)
+		return 0, fmt.Errorf(i18n.T("ports.err.bad_port_in"), addr, err)
 	}
 	return port, nil
 }

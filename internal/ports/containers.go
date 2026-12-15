@@ -3,12 +3,15 @@ package ports
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+
+	"openports/internal/i18n"
 )
 
 const (
@@ -74,11 +77,11 @@ func queryContainers(cli string) (map[string]Container, error) {
 		reason := firstLine(stderr.String())
 		switch {
 		case ctx.Err() != nil:
-			reason = "tiempo agotado"
+			reason = i18n.T("ports.reason.timeout")
 		case reason == "":
 			reason = err.Error()
 		}
-		return nil, fmt.Errorf("%s no disponible: %s", cli, truncateNote(reason))
+		return nil, errors.New(i18n.T("ports.note.cli_unavailable", cli, truncateNote(reason)))
 	}
 	return parseContainerPS(stdout.String()), nil
 }
@@ -119,10 +122,10 @@ func stopArgs(cli, name string) ([]string, error) {
 		}
 	}
 	if !known {
-		return nil, fmt.Errorf("CLI de contenedores desconocido: %q", cli)
+		return nil, errors.New(i18n.T("ports.err.cli_unknown", cli))
 	}
 	if !validContainerName.MatchString(name) {
-		return nil, fmt.Errorf("nombre de contenedor no válido: %q", name)
+		return nil, errors.New(i18n.T("ports.err.container_name", name))
 	}
 	return []string{"stop", name}, nil
 }
@@ -142,11 +145,11 @@ func StopContainer(cli, name string) error {
 		reason := firstLine(stderr.String())
 		switch {
 		case ctx.Err() != nil:
-			reason = "tiempo agotado"
+			reason = i18n.T("ports.reason.timeout")
 		case reason == "":
 			reason = err.Error()
 		}
-		return fmt.Errorf("%s stop %s falló: %s", cli, name, reason)
+		return errors.New(i18n.T("ports.err.container_stop", cli, name, reason))
 	}
 	return nil
 }

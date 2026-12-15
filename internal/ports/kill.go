@@ -1,17 +1,19 @@
 package ports
 
 import (
-	"fmt"
+	"errors"
 	"os"
+
+	"openports/internal/i18n"
 )
 
 // Kill validates the PID and asks the OS to terminate the process.
 func Kill(pid int) error {
 	if pid <= 1 {
-		return fmt.Errorf("PID %d no es válido", pid)
+		return errors.New(i18n.T("ports.err.pid_invalid", pid))
 	}
 	if pid == os.Getpid() {
-		return fmt.Errorf("no me voy a matar a mí mismo")
+		return errors.New(i18n.T("ports.err.kill_self"))
 	}
 	if err := validatePIDOS(pid); err != nil {
 		return err

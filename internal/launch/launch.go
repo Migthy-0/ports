@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"openports/internal/i18n"
 )
 
 // Spec describes what to launch: a command, in a folder, on a port.
@@ -39,21 +41,21 @@ func (s Spec) Expanded() string {
 // Validate checks the spec and returns the real reason when it is unusable.
 func (s Spec) Validate() error {
 	if s.Port < 1 || s.Port > 65535 {
-		return fmt.Errorf("el puerto %d no es válido (debe estar entre 1 y 65535)", s.Port)
+		return fmt.Errorf(i18n.T("launch.err.port_invalid"), s.Port)
 	}
 	if strings.TrimSpace(s.Command) == "" {
-		return errors.New("falta el comando a ejecutar")
+		return errors.New(i18n.T("launch.err.command_missing"))
 	}
 	info, err := os.Stat(s.Dir)
 	if err != nil {
-		return fmt.Errorf("la carpeta %q no existe o no se puede leer: %w", s.Dir, err)
+		return fmt.Errorf(i18n.T("launch.err.dir_unreadable"), s.Dir, err)
 	}
 	if !info.IsDir() {
-		return fmt.Errorf("%q no es una carpeta", s.Dir)
+		return fmt.Errorf(i18n.T("launch.err.not_dir"), s.Dir)
 	}
 	l, err := net.Listen("tcp", ":"+strconv.Itoa(s.Port))
 	if err != nil {
-		return fmt.Errorf("el puerto %d no está libre: %w", s.Port, err)
+		return fmt.Errorf(i18n.T("launch.err.port_busy"), s.Port, err)
 	}
 	l.Close()
 	return nil
@@ -61,8 +63,9 @@ func (s Spec) Validate() error {
 
 // Template is a ready-made command offered in the launch form.
 type Template struct {
-	Label   string
-	Command string
+	// LabelKey is the i18n key of the display label: use i18n.T(t.LabelKey).
+	LabelKey string
+	Command  string
 }
 
 // ContainerCLI is the container tool the templates call: docker when it is
@@ -83,13 +86,13 @@ func detectContainerCLI() string {
 // Container templates run in the foreground with --rm and a recognisable name,
 // so stopping the launcher stops the container and the list can show it.
 var Templates = []Template{
-	{"Astro / Vite (npm)", "npm run dev -- --port {port}"},
-	{"Next.js (npm)", "npm run dev -- -p {port}"},
-	{"Carpeta estática (Python)", pythonBin + " -m http.server {port}"},
-	{"Contenedor nginx", ContainerCLI + " run --rm --name puertos-nginx-{port} -p {port}:80 nginx"},
-	{"Contenedor PostgreSQL (clave: dev)", ContainerCLI + " run --rm --name puertos-postgres-{port} -p {port}:5432 -e POSTGRES_PASSWORD=dev postgres"},
-	{"Contenedor Redis", ContainerCLI + " run --rm --name puertos-redis-{port} -p {port}:6379 redis"},
-	{"Personalizado", ""},
+	{"launch.tpl.astro", "npm run dev -- --port {port}"},
+	{"launch.tpl.next", "npm run dev -- -p {port}"},
+	{"launch.tpl.static", pythonBin + " -m http.server {port}"},
+	{"launch.tpl.nginx", ContainerCLI + " run --rm --name puertos-nginx-{port} -p {port}:80 nginx"},
+	{"launch.tpl.postgres", ContainerCLI + " run --rm --name puertos-postgres-{port} -p {port}:5432 -e POSTGRES_PASSWORD=dev postgres"},
+	{"launch.tpl.redis", ContainerCLI + " run --rm --name puertos-redis-{port} -p {port}:6379 redis"},
+	{"launch.tpl.custom", ""},
 }
 
 const (
@@ -189,7 +192,7 @@ func New() *Launcher {
 // connections, or with the real reason it did not.
 func (l *Launcher) Start(s Spec) error {
 	if l.Running(s.Port) {
-		return fmt.Errorf("el puerto %d ya fue levantado desde aquí", s.Port)
+		return errors.New(i18n.T("launch.err.already_started", s.Port))
 	}
 	if err := s.Validate(); err != nil {
 		return err
@@ -203,7 +206,7 @@ func (l *Launcher) Start(s Spec) error {
 	if s.Keep {
 		logFile, err := openLog(s.Port)
 		if err != nil {
-			return fmt.Errorf("no se pudo crear el log %s: %w", LogFile(s.Port), err)
+			return fmt.Errorf(i18n.T("launch.err.log_create"), LogFile(s.Port), err)
 		}
 		p.logPath = LogFile(s.Port)
 		detach(cmd)
@@ -212,13 +215,13 @@ func (l *Launcher) Start(s Spec) error {
 		err = cmd.Start()
 		logFile.Close() // the child keeps its own copy
 		if err != nil {
-			return fmt.Errorf("no se pudo ejecutar el comando: %w", err)
+			return fmt.Errorf(i18n.T("launch.err.cmd_start"), err)
 		}
 	} else {
 		p.out = &tailBuffer{}
 		cmd.Stdout, cmd.Stderr = p.out, p.out
 		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("no se pudo ejecutar el comando: %w", err)
+			return fmt.Errorf(i18n.T("launch.err.cmd_start"), err)
 		}
 	}
 	go func() {
@@ -234,14 +237,14 @@ func (l *Launcher) Start(s Spec) error {
 		select {
 		case <-p.done:
 			code := cmd.ProcessState.ExitCode()
-			msg := fmt.Sprintf("el comando terminó antes de abrir el puerto %d (código %d)", s.Port, code)
+			msg := i18n.T("launch.err.early_exit", s.Port, code)
 			if o := p.output(); o != "" {
 				msg += ": " + o
 			}
 			return errors.New(msg)
 		case <-timeout.C:
 			stopTree(p)
-			msg := fmt.Sprintf("el puerto %d no quedó escuchando después de %s", s.Port, l.StartTimeout.Round(time.Millisecond))
+			msg := i18n.T("launch.err.timeout", s.Port, l.StartTimeout.Round(time.Millisecond))
 			if p.keep {
 				if o := p.output(); o != "" {
 					msg += ": " + o

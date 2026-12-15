@@ -5,6 +5,8 @@ package ports
 import (
 	"fmt"
 	"os/exec"
+
+	"openports/internal/i18n"
 )
 
 // winProcScript queries Win32_Service and Win32_Process in one call and emits
@@ -17,7 +19,7 @@ const winProcScript = `$svc=@{}; Get-CimInstance Win32_Service | Where-Object {$
 func listenSockets() ([]rawSocket, error) {
 	out, err := exec.Command("netstat", "-ano").Output()
 	if err != nil {
-		return nil, fmt.Errorf("netstat falló: %w", err)
+		return nil, fmt.Errorf(i18n.T("ports.err.netstat_failed"), err)
 	}
 	return parseNetstat(string(out))
 }
@@ -27,7 +29,7 @@ func listenSockets() ([]rawSocket, error) {
 func loadProcTable() (procTable, error) {
 	out, err := exec.Command("powershell", "-NoProfile", "-Command", winProcScript).Output()
 	if err != nil {
-		return nil, fmt.Errorf("no se pudo leer la tabla de procesos: %w", err)
+		return nil, fmt.Errorf(i18n.T("ports.err.proctable"), err)
 	}
 	return parseWindowsProcs(out)
 }

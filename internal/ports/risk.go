@@ -1,6 +1,10 @@
 package ports
 
-import "strings"
+import (
+	"strings"
+
+	"openports/internal/i18n"
+)
 
 // infraNames are process names that provide networking or lifecycle for
 // containers. Killing them does not break the OS, but it does break the
@@ -27,9 +31,9 @@ var infraNames = []string{
 func classifyRisk(process string, isSystem bool, scope string) (risk, reason string) {
 	switch {
 	case isSystem || scope == "system":
-		return RiskCritical, "servicio del sistema"
+		return RiskCritical, i18n.T("ports.risk.system_service")
 	case isInfraName(process):
-		return RiskInfra, "infraestructura de contenedores"
+		return RiskInfra, i18n.T("ports.risk.container_infra")
 	default:
 		return RiskNone, ""
 	}

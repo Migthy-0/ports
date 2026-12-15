@@ -4,27 +4,30 @@ package ports
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"openports/internal/i18n"
 )
 
 // validatePIDOS refuses the Windows system processes that must never be
 // signalled and verifies the process still exists.
 func validatePIDOS(pid int) error {
 	if pid == 0 {
-		return fmt.Errorf("el PID 0 es el proceso inactivo del sistema")
+		return errors.New(i18n.T("ports.err.pid0_idle"))
 	}
 	if pid == 4 {
-		return fmt.Errorf("el PID 4 es el proceso System de Windows")
+		return errors.New(i18n.T("ports.err.pid4_system"))
 	}
 	out, err := exec.Command("tasklist", "/FI", "PID eq "+strconv.Itoa(pid), "/NH", "/FO", "CSV").Output()
 	if err != nil {
-		return fmt.Errorf("no se pudo comprobar el proceso %d: %w", pid, err)
+		return fmt.Errorf(i18n.T("ports.err.proc_check"), pid, err)
 	}
 	if !tasklistHasPID(string(out), pid) {
-		return fmt.Errorf("el proceso %d ya no existe", pid)
+		return errors.New(i18n.T("ports.err.proc_gone", pid))
 	}
 	return nil
 }
@@ -53,7 +56,7 @@ func signalTerm(pid int) error {
 		if msg == "" {
 			msg = err.Error()
 		}
-		return fmt.Errorf("no se pudo matar el proceso %d: %s", pid, msg)
+		return errors.New(i18n.T("ports.err.kill_failed_msg", pid, msg))
 	}
 	return nil
 }
