@@ -31,26 +31,27 @@ var (
 	colSelBg    = lipgloss.Color("#31264a")
 	colTabBg    = lipgloss.Color("#242c44")
 
-	stTitle   = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
-	stText    = lipgloss.NewStyle().Foreground(colText)
-	stStrong  = lipgloss.NewStyle().Bold(true).Foreground(colText)
-	stLabel   = lipgloss.NewStyle().Foreground(colSubtext)
-	stCmd     = lipgloss.NewStyle().Foreground(colSubtext)
-	stDim     = lipgloss.NewStyle().Foreground(colOverlay)
-	stLegend  = stDim
-	stPort    = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
-	stGroup   = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
-	stBand    = lipgloss.NewStyle().Foreground(colOverlay)
-	stMarker  = lipgloss.NewStyle().Bold(true).Foreground(colPink)
-	stDev     = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
-	stInfra   = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
-	stCrit    = lipgloss.NewStyle().Bold(true).Foreground(colRed)
-	stRoot    = lipgloss.NewStyle().Foreground(colYellow)
-	stDanger  = lipgloss.NewStyle().Bold(true).Foreground(colRed)
-	stTabOn   = lipgloss.NewStyle().Bold(true).Foreground(colMauve).Background(colTabBg)
-	stBoxLeft = lipgloss.NewStyle().Foreground(colSky)
-	stBoxRght = lipgloss.NewStyle().Foreground(colMauve)
-	stBoxName = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
+	stTitle    = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stText     = lipgloss.NewStyle().Foreground(colText)
+	stStrong   = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	stLabel    = lipgloss.NewStyle().Foreground(colSubtext)
+	stCmd      = lipgloss.NewStyle().Foreground(colSubtext)
+	stDim      = lipgloss.NewStyle().Foreground(colOverlay)
+	stLegend   = stDim
+	stPort     = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stGroup    = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
+	stBand     = lipgloss.NewStyle().Foreground(colOverlay)
+	stLaunched = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stMarker   = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stDev      = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
+	stInfra    = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
+	stCrit     = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stRoot     = lipgloss.NewStyle().Foreground(colYellow)
+	stDanger   = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stTabOn    = lipgloss.NewStyle().Bold(true).Foreground(colMauve).Background(colTabBg)
+	stBoxLeft  = lipgloss.NewStyle().Foreground(colSky)
+	stBoxRght  = lipgloss.NewStyle().Foreground(colMauve)
+	stBoxName  = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
 )
 
 const (
@@ -61,8 +62,11 @@ const (
 
 // View renders the whole screen.
 func (m Model) View() string {
-	if m.screen == viewConfirm {
+	switch m.screen {
+	case viewConfirm:
 		return m.confirmView()
+	case viewLaunch:
+		return m.launchView()
 	}
 
 	bw := m.boxWidth()
@@ -233,7 +237,16 @@ func (m Model) legendLine(inner int) string {
 		}
 	}
 
+	for _, p := range m.visible() {
+		if p.Launched {
+			seen["aquí"] = true
+		}
+	}
+
 	var parts []string
+	if seen["aquí"] {
+		parts = append(parts, stLaunched.Render("aquí")+stLegend.Render(" levantado desde puertos, se cierra al salir"))
+	}
 	if seen["dev"] {
 		parts = append(parts, stDev.Render("dev")+stLegend.Render(" desarrollo"))
 	}
@@ -250,7 +263,7 @@ func (m Model) legendLine(inner int) string {
 }
 
 func (m Model) footerLine(width int) string {
-	keys := "  Tab / ←→: pestañas  ·  ↑↓ / j k: mover  ·  Enter: matar  ·  o: abrir  ·  r: refrescar  ·  /: filtrar  ·  q: salir"
+	keys := "  Tab / ←→: pestañas  ·  ↑↓ / j k: mover  ·  Enter: matar  ·  o: abrir  ·  n: levantar  ·  r: refrescar  ·  /: filtrar  ·  q: salir"
 	return stDim.Render(truncate(keys, width))
 }
 
@@ -474,6 +487,9 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	}
 
 	var tags []string
+	if p.Launched {
+		tags = append(tags, stLaunched.Render("aquí"))
+	}
 	if p.IsDev && hideTag != "dev" {
 		tags = append(tags, stDev.Render("dev"))
 	}

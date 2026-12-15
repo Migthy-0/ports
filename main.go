@@ -18,8 +18,12 @@ func main() {
 		return
 	}
 
-	p := tea.NewProgram(ui.New(), tea.WithAltScreen())
-	if _, err := p.Run(); err != nil {
+	model := ui.New()
+	p := tea.NewProgram(model, tea.WithAltScreen())
+	_, err := p.Run()
+	// Always stop what was launched, also when Run failed or was signalled.
+	model.Shutdown()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "puertos:", err)
 		os.Exit(1)
 	}

@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"openports/internal/launch"
 	"openports/internal/ports"
 )
 
@@ -20,6 +21,7 @@ type screen int
 const (
 	viewList screen = iota
 	viewConfirm
+	viewLaunch
 )
 
 // Tab indexes, in the same order as the tabs slice.
@@ -53,6 +55,8 @@ type Model struct {
 	tab      int
 
 	screen      screen
+	form        launchForm
+	launcher    *launch.Launcher
 	confirmPort ports.Port
 
 	lastRefresh time.Time
@@ -71,7 +75,7 @@ func New() Model {
 	f.PromptStyle = lipgloss.NewStyle().Foreground(colSky)
 	f.TextStyle = lipgloss.NewStyle().Foreground(colText)
 	f.PlaceholderStyle = lipgloss.NewStyle().Foreground(colOverlay)
-	return Model{filter: f, tab: tabDev}
+	return Model{filter: f, tab: tabDev, form: newLaunchForm(), launcher: launch.New()}
 }
 
 // Init loads the first batch of ports and starts the clock tick.
@@ -93,6 +97,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.loading = false
 		// A partial result is still useful: keep the ports and show the error.
 		if msg.list != nil {
+			m.markLaunched(msg.list)
 			m.all = msg.list
 			m.lastRefresh = time.Now()
 		}
@@ -113,6 +118,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.errMsg = ""
 		}
 		return m, loadPorts
+
+	case launchResultMsg:
+		return m.onLaunchResult(msg)
 
 	case openResultMsg:
 		if msg.err != nil {
@@ -140,6 +148,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	switch m.screen {
+	case viewLaunch:
+		return m.handleLaunchKey(key)
+
 	case viewConfirm:
 		switch key.String() {
 		case "y", "Y":
@@ -154,7 +165,11 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case viewList:
 		switch key.String() {
 		case "q", "ctrl+c":
+			m.Shutdown()
 			return m, tea.Quit
+		case "n":
+			m.openLaunch()
+			return m, nil
 		case "/":
 			m.filterOn = true
 			m.filter.Focus()

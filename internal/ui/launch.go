@@ -1,0 +1,378 @@
+package ui
+
+import (
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/charmbracelet/bubbles/cursor"
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"openports/internal/launch"
+	"openports/internal/ports"
+)
+
+// Rows of the launch form, in focus order.
+const (
+	rowTemplate = iota
+	rowPort
+	rowDir
+	rowCommand
+	rowCount
+)
+
+const (
+	defaultLaunchPort = "8080"
+	formLabelWidth    = 10 // "plantilla" plus a gap
+	formMaxBoxWidth   = 70
+	maxErrorLines     = 8
+)
+
+var formLabels = [rowCount]string{"plantilla", "puerto", "carpeta", "comando"}
+
+// launchForm is the state of the "levantar un puerto" screen.
+type launchForm struct {
+	template int
+	port     textinput.Model
+	dir      textinput.Model
+	command  textinput.Model
+	focus    int
+	busy     bool
+	err      string
+}
+
+// launchResultMsg is the outcome of Launcher.Start.
+type launchResultMsg struct {
+	port int
+	err  error
+}
+
+func newInput(value string) textinput.Model {
+	in := textinput.New()
+	in.Prompt = ""
+	in.TextStyle = lipgloss.NewStyle().Foreground(colText)
+	in.PlaceholderStyle = lipgloss.NewStyle().Foreground(colOverlay)
+	in.Cursor.SetMode(cursor.CursorStatic) // no blink ticks to route
+	in.SetValue(value)
+	return in
+}
+
+// newLaunchForm builds the form with its defaults: the first template, port
+// 8080 and the current folder.
+func newLaunchForm() launchForm {
+	dir, err := os.Getwd()
+	if err != nil || dir == "" {
+		dir = homeDir()
+	}
+	f := launchForm{
+		port:    newInput(defaultLaunchPort),
+		dir:     newInput(tildeHome(dir)),
+		command: newInput(launch.Templates[0].Command),
+	}
+	f.port.CharLimit = 5
+	f.port.Placeholder = "8080"
+	f.command.Placeholder = "comando; {port} se reemplaza por el puerto"
+	return f
+}
+
+// Shutdown stops every process launched from this program, children included.
+func (m Model) Shutdown() {
+	if m.launcher != nil {
+		m.launcher.StopAll()
+	}
+}
+
+// openLaunch shows the form with a clean error line.
+func (m *Model) openLaunch() {
+	m.screen = viewLaunch
+	m.form.err = ""
+	m.form.setFocus(m.form.focus)
+}
+
+// setFocus moves the cursor to a row, wrapping around.
+func (f *launchForm) setFocus(row int) {
+	f.focus = (row%rowCount + rowCount) % rowCount
+	f.port.Blur()
+	f.dir.Blur()
+	f.command.Blur()
+	switch f.focus {
+	case rowPort:
+		f.port.Focus()
+	case rowDir:
+		f.dir.Focus()
+	case rowCommand:
+		f.command.Focus()
+	}
+}
+
+// cycleTemplate selects the next or previous template and fills the command.
+func (f *launchForm) cycleTemplate(delta int) {
+	n := len(launch.Templates)
+	f.template = ((f.template+delta)%n + n) % n
+	f.command.SetValue(launch.Templates[f.template].Command)
+	f.command.SetCursor(len(f.command.Value()))
+}
+
+func (m Model) handleLaunchKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	f := &m.form
+	switch key.String() {
+	case "ctrl+c":
+		m.Shutdown()
+		return m, tea.Quit
+	case "esc":
+		m.screen = viewList
+		f.port.Blur()
+		f.dir.Blur()
+		f.command.Blur()
+		return m, nil
+	case "enter":
+		return m.startLaunch()
+	case "tab", "down":
+		f.setFocus(f.focus + 1)
+		return m, nil
+	case "shift+tab", "up":
+		f.setFocus(f.focus - 1)
+		return m, nil
+	}
+
+	switch f.focus {
+	case rowTemplate:
+		switch key.String() {
+		case "right":
+			f.cycleTemplate(1)
+		case "left":
+			f.cycleTemplate(-1)
+		}
+		return m, nil
+	case rowPort:
+		key, ok := digitsOnly(key)
+		if !ok {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		f.port, cmd = f.port.Update(key)
+		return m, cmd
+	case rowDir:
+		var cmd tea.Cmd
+		f.dir, cmd = f.dir.Update(key)
+		return m, cmd
+	default:
+		var cmd tea.Cmd
+		f.command, cmd = f.command.Update(key)
+		return m, cmd
+	}
+}
+
+// digitsOnly drops everything but digits from typed or pasted text; control
+// keys (cursor, backspace…) pass through. ok is false when nothing is left.
+func digitsOnly(key tea.KeyMsg) (tea.KeyMsg, bool) {
+	switch key.Type {
+	case tea.KeyRunes:
+		var keep []rune
+		for _, r := range key.Runes {
+			if r >= '0' && r <= '9' {
+				keep = append(keep, r)
+			}
+		}
+		key.Runes = keep
+		return key, len(keep) > 0
+	case tea.KeySpace:
+		return key, false
+	}
+	return key, true
+}
+
+// expandHome turns a leading ~ into the home directory.
+func expandHome(path string) string {
+	path = strings.TrimSpace(path)
+	home := homeDir()
+	if home == "" {
+		return path
+	}
+	if path == "~" {
+		return home
+	}
+	if strings.HasPrefix(path, "~/") {
+		return home + path[1:]
+	}
+	return path
+}
+
+// spec reads the form into a launch.Spec. ok is false when the port is not a
+// number at all.
+func (f launchForm) spec() (launch.Spec, bool) {
+	port, err := strconv.Atoi(strings.TrimSpace(f.port.Value()))
+	return launch.Spec{
+		Port:    port,
+		Dir:     expandHome(f.dir.Value()),
+		Command: strings.TrimSpace(f.command.Value()),
+	}, err == nil
+}
+
+// startLaunch runs the launcher in a command: Start can block for seconds.
+func (m Model) startLaunch() (tea.Model, tea.Cmd) {
+	if m.form.busy {
+		return m, nil
+	}
+	spec, ok := m.form.spec()
+	if !ok {
+		m.form.err = "falta el puerto"
+		return m, nil
+	}
+	m.form.err = ""
+	m.form.busy = true
+	launcher := m.launcher
+	return m, func() tea.Msg {
+		return launchResultMsg{port: spec.Port, err: launcher.Start(spec)}
+	}
+}
+
+// onLaunchResult leaves the form on success and keeps it, with the real
+// reason, on failure.
+func (m Model) onLaunchResult(msg launchResultMsg) (tea.Model, tea.Cmd) {
+	m.form.busy = false
+	if msg.err != nil {
+		m.form.err = msg.err.Error()
+		return m, nil
+	}
+	m.errMsg = ""
+	m.form = newLaunchForm()
+	m.screen = viewList
+	return m, loadPorts
+}
+
+// markLaunched flags the ports this program started.
+func (m Model) markLaunched(list []ports.Port) {
+	for i := range list {
+		list[i].Launched = m.launcher != nil && m.launcher.Running(list[i].Port)
+	}
+}
+
+var ansiRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
+
+// wrapText breaks s into lines of at most width columns. Words longer than a
+// line are cut; terminal escapes in command output are dropped.
+func wrapText(s string, width int) []string {
+	s = ansiRe.ReplaceAllString(s, "")
+	s = strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' || r >= 0x20 && r != 0x7f {
+			return r
+		}
+		return -1
+	}, strings.ReplaceAll(s, "\r\n", "\n"))
+
+	var out []string
+	for _, para := range strings.Split(s, "\n") {
+		line := ""
+		for _, word := range strings.Fields(para) {
+			for visibleWidth(word) > width {
+				if line != "" {
+					out = append(out, line)
+					line = ""
+				}
+				head, rest := cutWidth(word, width)
+				out = append(out, head)
+				word = rest
+			}
+			switch {
+			case line == "":
+				line = word
+			case visibleWidth(line)+1+visibleWidth(word) <= width:
+				line += " " + word
+			default:
+				out = append(out, line)
+				line = word
+			}
+		}
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// cutWidth splits s after the longest prefix that fits width columns (at
+// least one rune, so it always makes progress).
+func cutWidth(s string, width int) (string, string) {
+	w := 0
+	for i, r := range s {
+		rw := visibleWidth(string(r))
+		if w+rw > width && i > 0 {
+			return s[:i], s[i:]
+		}
+		w += rw
+	}
+	return s, ""
+}
+
+// launchView draws the form centered on the screen.
+func (m Model) launchView() string {
+	bw := m.boxWidth()
+	if bw > formMaxBoxWidth {
+		bw = formMaxBoxWidth
+	}
+	inner := bw - 4
+	f := m.form
+	valueW := inner - 2 - formLabelWidth
+
+	row := func(i int, value string) string {
+		marker, label := "  ", stLabel
+		if f.focus == i {
+			marker, label = "❯ ", stTitle
+		}
+		return stMarker.Render(marker) + label.Render(padRight(formLabels[i], formLabelWidth)) + value
+	}
+	input := func(in textinput.Model) string {
+		in.Width = valueW - 1
+		return truncate(in.View(), valueW)
+	}
+
+	combo := launch.Templates[f.template].Label
+	lines := []string{
+		row(rowTemplate, stDim.Render("‹ ")+stStrong.Render(truncate(combo, valueW-4))+stDim.Render(" ›")),
+		row(rowPort, input(f.port)),
+		row(rowDir, input(f.dir)),
+		row(rowCommand, input(f.command)),
+		"",
+		m.previewLine(inner),
+	}
+
+	switch {
+	case f.busy:
+		lines = append(lines, "", stMarker.Render("levantando…")+stDim.Render("  esperando que el puerto responda"))
+	case f.err != "":
+		lines = append(lines, "")
+		errLines := wrapText(f.err, inner-2)
+		if len(errLines) > maxErrorLines {
+			errLines = append(errLines[:maxErrorLines-1], "…")
+		}
+		for i, l := range errLines {
+			prefix := "  "
+			if i == 0 {
+				prefix = "! "
+			}
+			lines = append(lines, stDanger.Render(prefix+l))
+		}
+	}
+
+	footer := stDim.Render(truncate("Tab: siguiente  ·  ←→: plantilla  ·  Enter: levantar  ·  Esc: cancelar", bw))
+	block := strings.Join(append(makeBox("Levantar un puerto", stBoxName, lines, bw), "", footer), "\n")
+	if m.width > 0 && m.height > 0 {
+		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, block))
+	}
+	return m.fit(block)
+}
+
+// previewLine shows exactly what will run, or a hint while the form is
+// incomplete.
+func (m Model) previewLine(inner int) string {
+	spec, ok := m.form.spec()
+	if !ok || spec.Command == "" {
+		return stDim.Render(truncate("completa el puerto y el comando para ver qué se va a ejecutar", inner))
+	}
+	text := "se ejecutará: PORT=" + strconv.Itoa(spec.Port) + " " + spec.Expanded() + "  en " + strings.TrimSpace(m.form.dir.Value())
+	return stLabel.Render(truncate(text, inner))
+}

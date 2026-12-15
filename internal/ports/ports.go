@@ -26,6 +26,9 @@ type Port struct {
 	IsSystem bool   `json:"isSystem"`
 	IsMine   bool   `json:"isMine"`
 
+	// Launched is set by the UI for ports started from this program.
+	Launched bool `json:"launched"`
+
 	// Risk explains how dangerous it is to stop this process.
 	Risk       string `json:"risk"`
 	RiskReason string `json:"riskReason"`
