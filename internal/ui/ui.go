@@ -63,6 +63,8 @@ type Model struct {
 	loading     bool
 	errMsg      string
 	notice      string // one-line success message, cleared on the next key
+	// containerNote says why the container CLI could not be queried, if so.
+	containerNote string
 
 	width, height int
 }
@@ -96,6 +98,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case portsLoadedMsg:
 		m.loading = false
+		m.containerNote = ports.ContainerNote()
 		// A partial result is still useful: keep the ports and show the error.
 		if msg.list != nil {
 			m.markLaunched(msg.list)
@@ -115,6 +118,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case killResultMsg:
 		if msg.err != nil {
 			m.errMsg = "no se pudo matar: " + msg.err.Error()
+		} else {
+			m.errMsg = ""
+		}
+		return m, loadPorts
+
+	case containerStopMsg:
+		if msg.err != nil {
+			m.errMsg = "no se pudo detener el contenedor: " + msg.err.Error()
 		} else {
 			m.errMsg = ""
 		}
@@ -158,6 +169,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "y", "Y":
 			p := m.confirmPort
 			m.screen = viewList
+			if p.Container != "" {
+				return m, stopContainer(p.ContainerCLI, p.Container)
+			}
 			return m, killPort(p.PID)
 		case "n", "N", "esc":
 			m.screen = viewList
@@ -199,7 +213,7 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "down", "j":
 			m.move(1)
 		case "enter":
-			if p, ok := m.current(); ok && p.PID > 0 {
+			if p, ok := m.current(); ok && (p.PID > 0 || p.Container != "") {
 				m.screen = viewConfirm
 				m.confirmPort = p
 			}
@@ -287,10 +301,17 @@ func homeDir() string {
 	return os.Getenv("HOME")
 }
 
+// containerGroupKey groups every container port under one header. Project
+// keys are absolute paths, so it can never collide with one.
+const containerGroupKey = "contenedores"
+
 // groupKey is the project folder that groups a port. Ports without a
 // readable cwd, and those running in the home directory itself, share the
 // fallback group key "" so unrelated processes do not fake a project.
 func groupKey(p ports.Port) string {
+	if p.Container != "" {
+		return containerGroupKey
+	}
 	if p.Cwd == "" || p.Cwd == homeDir() {
 		return ""
 	}
@@ -309,6 +330,8 @@ func (m Model) selectedIndex(length int) int {
 func matchPort(p ports.Port, query string) bool {
 	return strings.Contains(fmt.Sprint(p.Port), query) ||
 		strings.Contains(strings.ToLower(p.Process), query) ||
+		strings.Contains(strings.ToLower(p.Container), query) ||
+		strings.Contains(strings.ToLower(p.Image), query) ||
 		strings.Contains(strings.ToLower(p.Cwd), query)
 }
 
@@ -366,6 +389,16 @@ type killResultMsg struct {
 func killPort(pid int) tea.Cmd {
 	return func() tea.Msg {
 		return killResultMsg{err: ports.Kill(pid)}
+	}
+}
+
+type containerStopMsg struct {
+	err error
+}
+
+func stopContainer(cli, name string) tea.Cmd {
+	return func() tea.Msg {
+		return containerStopMsg{err: ports.StopContainer(cli, name)}
 	}
 }
 

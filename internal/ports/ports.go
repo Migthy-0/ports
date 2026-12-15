@@ -35,6 +35,12 @@ type Port struct {
 	Risk       string `json:"risk"`
 	RiskReason string `json:"riskReason"`
 	Unit       string `json:"unit"` // systemd unit or Windows service, when known
+
+	// Container, Image and ContainerCLI are set when a Docker or Podman
+	// container publishes this port ("docker" or "podman").
+	Container    string `json:"container"`
+	Image        string `json:"image"`
+	ContainerCLI string `json:"containerCli"`
 }
 
 // DevPorts are the common development ports highlighted in the UI.
@@ -101,5 +107,5 @@ func List() ([]Port, error) {
 		}
 		return list[i].Protocol < list[j].Protocol
 	})
-	return list, tableErr
+	return applyContainers(list), tableErr
 }

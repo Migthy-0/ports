@@ -31,29 +31,30 @@ var (
 	colSelBg    = lipgloss.Color("#31264a")
 	colTabBg    = lipgloss.Color("#242c44")
 
-	stTitle    = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
-	stText     = lipgloss.NewStyle().Foreground(colText)
-	stStrong   = lipgloss.NewStyle().Bold(true).Foreground(colText)
-	stLabel    = lipgloss.NewStyle().Foreground(colSubtext)
-	stCmd      = lipgloss.NewStyle().Foreground(colSubtext)
-	stDim      = lipgloss.NewStyle().Foreground(colOverlay)
-	stLegend   = stDim
-	stPort     = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
-	stGroup    = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
-	stBand     = lipgloss.NewStyle().Foreground(colOverlay)
-	stLaunched = lipgloss.NewStyle().Bold(true).Foreground(colPink)
-	stKept     = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
-	stOk       = lipgloss.NewStyle().Foreground(colGreen)
-	stMarker   = lipgloss.NewStyle().Bold(true).Foreground(colPink)
-	stDev      = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
-	stInfra    = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
-	stCrit     = lipgloss.NewStyle().Bold(true).Foreground(colRed)
-	stRoot     = lipgloss.NewStyle().Foreground(colYellow)
-	stDanger   = lipgloss.NewStyle().Bold(true).Foreground(colRed)
-	stTabOn    = lipgloss.NewStyle().Bold(true).Foreground(colMauve).Background(colTabBg)
-	stBoxLeft  = lipgloss.NewStyle().Foreground(colSky)
-	stBoxRght  = lipgloss.NewStyle().Foreground(colMauve)
-	stBoxName  = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
+	stTitle     = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stText      = lipgloss.NewStyle().Foreground(colText)
+	stStrong    = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	stLabel     = lipgloss.NewStyle().Foreground(colSubtext)
+	stCmd       = lipgloss.NewStyle().Foreground(colSubtext)
+	stDim       = lipgloss.NewStyle().Foreground(colOverlay)
+	stLegend    = stDim
+	stPort      = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stGroup     = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
+	stBand      = lipgloss.NewStyle().Foreground(colOverlay)
+	stLaunched  = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stContainer = lipgloss.NewStyle().Bold(true).Foreground(colSky)
+	stKept      = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
+	stOk        = lipgloss.NewStyle().Foreground(colGreen)
+	stMarker    = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stDev       = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
+	stInfra     = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
+	stCrit      = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stRoot      = lipgloss.NewStyle().Foreground(colYellow)
+	stDanger    = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stTabOn     = lipgloss.NewStyle().Bold(true).Foreground(colMauve).Background(colTabBg)
+	stBoxLeft   = lipgloss.NewStyle().Foreground(colSky)
+	stBoxRght   = lipgloss.NewStyle().Foreground(colMauve)
+	stBoxName   = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
 )
 
 const (
@@ -77,6 +78,9 @@ func (m Model) View() string {
 	status := []string{
 		stLabel.Render("último refresco hace ") + stStrong.Render(m.elapsedLabel()) + stDim.Render("  ·  manual con r"),
 		stLabel.Render("filtro : ") + m.filterText(),
+	}
+	if m.containerNote != "" {
+		status = append(status, stDim.Render("contenedores : "+m.containerNote))
 	}
 	if m.errMsg != "" {
 		status = append(status, stDanger.Render("! "+m.errMsg))
@@ -231,7 +235,10 @@ func (m Model) legendLine(inner int) string {
 	hide := m.hideTag()
 	seen := map[string]bool{}
 	for _, p := range m.visible() {
-		if p.IsDev && hide != "dev" {
+		if p.Container != "" {
+			seen[p.ContainerCLI] = true
+		}
+		if p.IsDev && hide != "dev" && p.Container == "" {
 			seen["dev"] = true
 		}
 		if p.Risk == ports.RiskCritical && hide != "crítico" {
@@ -256,6 +263,11 @@ func (m Model) legendLine(inner int) string {
 	}
 	if seen["queda"] {
 		parts = append(parts, stKept.Render("queda")+stLegend.Render(" levantado desde puertos, sigue vivo al salir"))
+	}
+	for _, cli := range []string{"docker", "podman"} {
+		if seen[cli] {
+			parts = append(parts, stContainer.Render(cli)+stLegend.Render(" contenedor, Enter lo detiene con "+cli+" stop"))
+		}
 	}
 	if seen["dev"] {
 		parts = append(parts, stDev.Render("dev")+stLegend.Render(" desarrollo"))
@@ -304,6 +316,9 @@ func (m Model) listBudget() int {
 		chrome++
 	}
 	if m.notice != "" {
+		chrome++
+	}
+	if m.containerNote != "" {
 		chrome++
 	}
 	budget := m.height - chrome
@@ -413,7 +428,9 @@ func groupHeader(p ports.Port, count int, inner int) string {
 	name := "sin proyecto"
 	pathLabel := ""
 
-	if key != "" {
+	if p.Container != "" {
+		name = "contenedores"
+	} else if key != "" {
 		name = filepath.Base(key)
 		if key == "/" {
 			name, pathLabel = "/", "raíz del sistema"
@@ -500,12 +517,15 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	}
 
 	var tags []string
+	if p.Container != "" && p.ContainerCLI != "" {
+		tags = append(tags, stContainer.Render(p.ContainerCLI))
+	}
 	if p.Kept {
 		tags = append(tags, stKept.Render("queda"))
 	} else if p.Launched {
 		tags = append(tags, stLaunched.Render("aquí"))
 	}
-	if p.IsDev && hideTag != "dev" {
+	if p.IsDev && hideTag != "dev" && p.Container == "" {
 		tags = append(tags, stDev.Render("dev"))
 	}
 	if p.Risk == ports.RiskCritical && hideTag != "crítico" {
@@ -521,6 +541,11 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 		name = stStrong
 	}
 
+	command := p.Command
+	if p.Container != "" {
+		command = "imagen: " + p.Image
+	}
+
 	segs := []segment{
 		{marker, stMarker},
 		{padRight(fmt.Sprintf("%d/%s", p.Port, p.Protocol), 10), stPort},
@@ -530,7 +555,7 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	if commandW > 0 {
 		segs = append(segs,
 			segment{" ", stText},
-			segment{padRight(truncate(p.Command, commandW), commandW), stCmd},
+			segment{padRight(truncate(command, commandW), commandW), stCmd},
 		)
 	}
 	segs = append(segs,
@@ -588,6 +613,9 @@ func fillBG(s string, c lipgloss.TerminalColor) string {
 
 func (m Model) confirmView() string {
 	p := m.confirmPort
+	if p.Container != "" {
+		return m.containerConfirmView()
+	}
 	bw := m.boxWidth()
 	if bw > 70 {
 		bw = 70
@@ -647,9 +675,42 @@ func (m Model) confirmView() string {
 	return m.fit(box)
 }
 
+// containerConfirmView asks before stopping a container with its own CLI,
+// showing the exact command that will run.
+func (m Model) containerConfirmView() string {
+	p := m.confirmPort
+	bw := m.boxWidth()
+	if bw > 70 {
+		bw = 70
+	}
+	inner := bw - 4
+
+	kv := func(k, v string) string {
+		return stLabel.Render(padLeft(k, 10)) + "  " + stText.Render(truncate(v, inner-12))
+	}
+	lines := []string{
+		kv("contenedor", p.Container),
+		kv("imagen", p.Image),
+		kv("puerto", fmt.Sprintf("%d %s", p.Port, p.Protocol)),
+		kv("comando", p.ContainerCLI+" stop "+p.Container),
+		"",
+		stDanger.Render("[y] sí, detener") + "   " + stDim.Render("[n/esc] cancelar"),
+		stDim.Render(truncate("se detiene con "+p.ContainerCLI+" stop; el contenedor se apaga con calma", inner)),
+	}
+
+	box := strings.Join(makeBox("¿Detener este contenedor?", stDanger, lines, bw), "\n")
+	if m.width > 0 && m.height > 0 {
+		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
+	}
+	return m.fit(box)
+}
+
 // processLabel names a process, or says honestly that we could not read it
 // (root-owned on Linux, vanished or protected on Windows).
 func processLabel(p ports.Port) string {
+	if p.Container != "" {
+		return p.Container
+	}
 	if p.Process == "" {
 		return "(no identificado)"
 	}
