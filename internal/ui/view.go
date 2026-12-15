@@ -12,69 +12,50 @@ import (
 	"openports/internal/ports"
 )
 
-// "Aurora" palette, taken from the Gentle Shell GPUI aurora theme:
-// bg #070a14, text #eef1f8, accent #5cf2b8 (mint). The rest is derived from
-// those three so the terminal feels like the rest of the desktop. Every text
-// pair was checked against the WCAG contrast ratio (worst case 6.99).
+// "Aurora Neon" palette, shared with dev-tui. There is no solid background:
+// the terminal's own background shows through, so only the selection and the
+// active tab are filled.
 var (
-	colSurface = lipgloss.Color("#070a14")
-	colText    = lipgloss.Color("#eef1f8")
-	colAccent  = lipgloss.Color("#5cf2b8")
-	colCommand = lipgloss.Color("#b9c2d6")
-	colLegend  = lipgloss.Color("#8e9ab4")
-	colFaint   = lipgloss.Color("#1b2743")
-	colBorder  = lipgloss.Color("#455d96")
-	colSelBg   = lipgloss.Color("#5cf2b8")
-	colSelFg   = lipgloss.Color("#06231a")
-	colDanger  = lipgloss.Color("#ff8a94")
-	colWarn    = lipgloss.Color("#ffd479")
+	colSky      = lipgloss.Color("#00f5d4")
+	colMauve    = lipgloss.Color("#c77dff")
+	colLavender = lipgloss.Color("#d8b4fe")
+	colBlue     = lipgloss.Color("#38bdf8")
+	colGreen    = lipgloss.Color("#4ade80")
+	colYellow   = lipgloss.Color("#facc15")
+	colPink     = lipgloss.Color("#f472b6")
+	colRed      = lipgloss.Color("#f87171")
+	colText     = lipgloss.Color("#f1f5f9")
+	colSubtext  = lipgloss.Color("#bac8dc")
+	colOverlay  = lipgloss.Color("#7888a0")
+	colSelBg    = lipgloss.Color("#31264a")
+	colTabBg    = lipgloss.Color("#242c44")
 
-	colDevBg   = lipgloss.Color("#5cf2b8")
-	colDevFg   = lipgloss.Color("#06231a")
-	colInfraBg = lipgloss.Color("#ffd479")
-	colInfraFg = lipgloss.Color("#33260a")
-	colCritBg  = lipgloss.Color("#ff7b85")
-	colCritFg  = lipgloss.Color("#2a0a0e")
-
-	// Zebra stripes and the project header band: shades of the aurora sky.
-	colStripeA = lipgloss.Color("#0b1020")
-	colStripeB = lipgloss.Color("#0e1426")
-	colBand    = lipgloss.Color("#101a2e")
-
-	// Text on top of the band.
-	colBandName = lipgloss.Color("#7ff5c8")
-	colBandPath = lipgloss.Color("#9fb0cc")
-
-	stTitle  = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	stSub    = lipgloss.NewStyle().Foreground(colLegend)
-	stDim    = lipgloss.NewStyle().Foreground(colLegend)
-	stCmd    = lipgloss.NewStyle().Foreground(colCommand)
-	stText   = lipgloss.NewStyle().Foreground(colText)
-	stFaint  = lipgloss.NewStyle().Foreground(colFaint)
-	stPort   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	stGroup  = lipgloss.NewStyle().Bold(true).Foreground(colBandName)
-	stBand   = lipgloss.NewStyle().Foreground(colBandPath)
-	stLegend = lipgloss.NewStyle().Foreground(colLegend)
-	// Tags are coloured text, not filled chips: calmer and easier to read.
-	stDev    = lipgloss.NewStyle().Bold(true).Foreground(colDevBg)
-	stInfra  = lipgloss.NewStyle().Bold(true).Foreground(colInfraBg)
-	stCrit   = lipgloss.NewStyle().Bold(true).Foreground(colCritBg)
-	stRoot   = lipgloss.NewStyle().Foreground(colWarn)
-	stDanger = lipgloss.NewStyle().Bold(true).Foreground(colDanger)
-	stMarker = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	stTab    = lipgloss.NewStyle().Bold(true).Foreground(colSelFg).Background(colAccent)
-
-	stFrame = lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(colBorder).
-		Background(colSurface).
-		Foreground(colText).
-		Padding(1, 2)
+	stTitle   = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stText    = lipgloss.NewStyle().Foreground(colText)
+	stStrong  = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	stLabel   = lipgloss.NewStyle().Foreground(colSubtext)
+	stCmd     = lipgloss.NewStyle().Foreground(colSubtext)
+	stDim     = lipgloss.NewStyle().Foreground(colOverlay)
+	stLegend  = stDim
+	stPort    = lipgloss.NewStyle().Bold(true).Foreground(colMauve)
+	stGroup   = lipgloss.NewStyle().Bold(true).Foreground(colLavender)
+	stBand    = lipgloss.NewStyle().Foreground(colOverlay)
+	stMarker  = lipgloss.NewStyle().Bold(true).Foreground(colPink)
+	stDev     = lipgloss.NewStyle().Bold(true).Foreground(colGreen)
+	stInfra   = lipgloss.NewStyle().Bold(true).Foreground(colYellow)
+	stCrit    = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stRoot    = lipgloss.NewStyle().Foreground(colYellow)
+	stDanger  = lipgloss.NewStyle().Bold(true).Foreground(colRed)
+	stTabOn   = lipgloss.NewStyle().Bold(true).Foreground(colMauve).Background(colTabBg)
+	stBoxLeft = lipgloss.NewStyle().Foreground(colSky)
+	stBoxRght = lipgloss.NewStyle().Foreground(colMauve)
+	stBoxName = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
 )
 
 const (
 	defaultBoxWidth = 96
-	minBoxWidth     = 46
+	minBoxWidth     = 40
+	indentWidth     = 2
 )
 
 // View renders the whole screen.
@@ -83,70 +64,77 @@ func (m Model) View() string {
 		return m.confirmView()
 	}
 
+	bw := m.boxWidth()
 	inner := m.innerWidth()
-	lines := []string{
-		m.paint(m.headerLine(inner), inner),
-		m.paint(m.rule(inner), inner),
-		m.paint(m.tabsLine(inner), inner),
-		m.paint(m.filterLine(inner), inner),
-		m.paint("", inner),
+
+	status := []string{
+		stLabel.Render("último refresco hace ") + stStrong.Render(m.elapsedLabel()) + stDim.Render("  ·  manual con r"),
+		stLabel.Render("filtro : ") + m.filterText(),
 	}
 	if m.errMsg != "" {
-		lines = append(lines, m.paint(stDanger.Render(truncate("! "+m.errMsg, inner)), inner))
+		status = append(status, stDanger.Render("! "+m.errMsg))
 	}
-	lines = append(lines, m.listLines(inner)...)
+
+	var lines []string
+	lines = append(lines, indent(m.tabsLine(bw)), "")
+	lines = append(lines, indentAll(makeBox("puertos · qué está escuchando en tu compu", stTitle, status, bw))...)
+	lines = append(lines, "")
+	lines = append(lines, indentAll(makeBox("Puertos", stBoxName, m.listLines(inner), bw))...)
 	if legend := m.legendLine(inner); legend != "" {
-		lines = append(lines, m.paint("", inner), m.paint(legend, inner))
+		lines = append(lines, indent(legend))
 	}
-	lines = append(lines, m.paint(m.rule(inner), inner), m.paint(m.footerLine(inner), inner))
-	return m.fit(stFrame.Render(lipgloss.JoinVertical(lipgloss.Left, lines...)))
+	lines = append(lines, indent(m.footerLine(bw)))
+	return m.fit(strings.Join(lines, "\n"))
 }
 
-// paintAll paints every line with the box background.
-func (m Model) paintAll(lines []string, inner int) []string {
+func indent(line string) string { return strings.Repeat(" ", indentWidth) + line }
+
+func indentAll(lines []string) []string {
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		out[i] = m.paint(l, inner)
+		out[i] = indent(l)
 	}
 	return out
 }
 
-// paint fills a line to the inner width with the box background so the box
-// looks solid instead of letting the desktop show through.
-func (m Model) paint(line string, inner int) string {
-	return resumeBG(lipgloss.NewStyle().Background(colSurface).Render(padRight(line, inner)), colSurface)
+// gradient colours each character of text on a straight line between two
+// RGB colours, like the borders of dev-tui.
+func gradient(text string, c1, c2 [3]int) string {
+	runes := []rune(text)
+	var b strings.Builder
+	for i, r := range runes {
+		t := 0.0
+		if len(runes) > 1 {
+			t = float64(i) / float64(len(runes)-1)
+		}
+		hex := fmt.Sprintf("#%02x%02x%02x",
+			int(float64(c1[0])+float64(c2[0]-c1[0])*t),
+			int(float64(c1[1])+float64(c2[1]-c1[1])*t),
+			int(float64(c1[2])+float64(c2[2]-c1[2])*t))
+		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(hex)).Render(string(r)))
+	}
+	return b.String()
 }
 
-// bgSeq is the escape sequence that turns a background colour on, built by
-// the renderer itself so it matches the terminal's real colour profile.
-var bgCache = map[lipgloss.TerminalColor]string{}
-
-func bgSeq(c lipgloss.TerminalColor) string {
-	if seq, ok := bgCache[c]; ok {
-		return seq
+// makeBox draws a rounded box of exactly width columns: mint left border,
+// mauve right border, gradient top and bottom, and the title set into the top
+// edge. Every content line is cut or padded to fit.
+func makeBox(title string, titleStyle lipgloss.Style, lines []string, width int) []string {
+	title = truncate(title, width-6)
+	fill := width - visibleWidth(title) - 5
+	if fill < 1 {
+		fill = 1
 	}
-	// Render a marker character and keep everything emitted before it.
-	probe := lipgloss.NewStyle().Background(c).Render("\x01")
-	seq := ""
-	if i := strings.IndexByte(probe, 1); i > 0 {
-		seq = probe[:i]
+	out := []string{
+		stBoxLeft.Render("╭─ ") + titleStyle.Render(title) + " " +
+			gradient(strings.Repeat("─", fill)+"╮", [3]int{100, 185, 234}, [3]int{199, 125, 255}),
 	}
-	bgCache[c] = seq
-	return seq
-}
-
-// resumeBG re-asserts a background colour after every reset inside s.
-//
-// Every styled segment ends with a reset that also clears the background, so
-// the spaces between segments would otherwise show whatever is behind the
-// terminal (a wallpaper, for instance) and the box would look painted in
-// patches.
-func resumeBG(s string, c lipgloss.TerminalColor) string {
-	seq := bgSeq(c)
-	if seq == "" || !strings.Contains(s, "\x1b[0m") {
-		return s
+	content := width - 4
+	for _, l := range lines {
+		out = append(out, stBoxLeft.Render("│")+" "+padRight(truncate(l, content), content)+" "+stBoxRght.Render("│"))
 	}
-	return strings.ReplaceAll(s, "\x1b[0m", "\x1b[0m"+seq)
+	out = append(out, gradient("╰"+strings.Repeat("─", width-2)+"╯", [3]int{0, 245, 212}, [3]int{199, 125, 255}))
+	return out
 }
 
 // fit is a safety net: no line may ever escape the terminal width, whatever
@@ -164,30 +152,27 @@ func (m Model) fit(out string) string {
 	return strings.Join(lines, "\n")
 }
 
-// boxWidth is the total width of the rounded frame.
+// boxWidth is the total width of a box, leaving room for the left indent and
+// the same margin on the right.
 func (m Model) boxWidth() int {
 	w := m.width
 	if w <= 0 {
 		return defaultBoxWidth
 	}
-	w -= 2 // two columns of breathing room so the border never touches the edge
+	w -= 2 * indentWidth
 	if w < minBoxWidth {
 		w = minBoxWidth
 	}
 	return w
 }
 
-// innerWidth is the usable text width inside the frame.
+// innerWidth is the usable text width inside a box.
 func (m Model) innerWidth() int {
-	w := m.boxWidth() - 6 // 2 border columns + 4 padding columns
+	w := m.boxWidth() - 4 // 2 border columns + 2 padding columns
 	if w < 24 {
 		w = 24
 	}
 	return w
-}
-
-func (m Model) rule(inner int) string {
-	return stFaint.Render(strings.Repeat("─", inner))
 }
 
 func (m Model) elapsedLabel() string {
@@ -205,48 +190,29 @@ func formatAgo(d time.Duration) string {
 	return fmt.Sprintf("%dm %ds", total/60, total%60)
 }
 
-func (m Model) headerLine(inner int) string {
-	right := stLegend.Render("último refresco hace ") + stTitle.Render(m.elapsedLabel())
-	left := stTitle.Render("puertos") + "  " + stSub.Render("qué está escuchando en tu compu")
-
-	gap := inner - visibleWidth(left) - visibleWidth(right)
-	if gap < 1 {
-		left = stTitle.Render("puertos")
-		gap = inner - visibleWidth(left) - visibleWidth(right)
-	}
-	if gap < 1 {
-		return padRight(truncate(left, inner), inner)
-	}
-	return left + strings.Repeat(" ", gap) + right
-}
-
-func (m Model) filterLine(inner int) string {
-	var left string
+func (m Model) filterText() string {
 	if m.filterOn || m.filter.Value() != "" {
-		left = m.filter.View()
-	} else {
-		left = stLegend.Render("/  filtrar dentro de esta pestaña")
+		return m.filter.View()
 	}
-	return padRight(truncate(left, inner), inner)
+	return stDim.Render("/  filtrar dentro de esta pestaña")
 }
 
-// tabsLine renders the filter tabs with their item counts.
-func (m Model) tabsLine(inner int) string {
+// tabsLine renders the tabs as dev-tui does: the active one is a filled pill,
+// the others are plain "number: name" labels.
+func (m Model) tabsLine(width int) string {
 	var b strings.Builder
 	for i, tab := range tabs {
-		label := fmt.Sprintf("%s %d", tab.label, m.tabCount(i))
+		count := m.tabCount(i)
 		if i == m.tab {
-			b.WriteString(stTab.Render(" " + label + " "))
+			b.WriteString(stTabOn.Render(fmt.Sprintf(" ● %s %d ", tab.label, count)))
 		} else {
-			b.WriteString(" ")
-			b.WriteString(stLegend.Render(label))
-			b.WriteString(" ")
+			b.WriteString(stDim.Render(fmt.Sprintf(" %d: %s %d ", i+1, tab.label, count)))
 		}
 		if i < len(tabs)-1 {
-			b.WriteString(" ")
+			b.WriteString(stDim.Render("│"))
 		}
 	}
-	return padRight(truncate(b.String(), inner), inner)
+	return truncate(b.String(), width)
 }
 
 // legendLine explains the tags, so the symbols mean something to anyone
@@ -282,9 +248,9 @@ func (m Model) legendLine(inner int) string {
 	return truncate("  "+strings.Join(parts, stLegend.Render("  ·  ")), inner)
 }
 
-func (m Model) footerLine(inner int) string {
-	keys := "Tab / ←→ pestañas · ↑↓ mover · enter matar · o abrir · r refrescar · / filtrar · q salir"
-	return stLegend.Render(padRight(truncate(keys, inner), inner))
+func (m Model) footerLine(width int) string {
+	keys := "  Tab / ←→: pestañas  ·  ↑↓ / j k: mover  ·  Enter: matar  ·  o: abrir  ·  r: refrescar  ·  /: filtrar  ·  q: salir"
+	return stDim.Render(truncate(keys, width))
 }
 
 // hideTag is the tag that would be redundant inside the active tab:
@@ -303,12 +269,13 @@ func (m Model) hideTag() string {
 	}
 }
 
-// listBudget is how many lines the list may use so the frame never overflows.
+// listBudget is how many lines the list may use so the screen never overflows.
 func (m Model) listBudget() int {
 	if m.height <= 0 {
 		return 60
 	}
-	chrome := 4 + 9 // border + padding, then header/rule/tabs/filter/blank/blank/legend/rule/footer
+	// tabs, blank, status box (4), blank, list box borders (2), legend, footer
+	chrome := 1 + 1 + 4 + 1 + 2 + 1 + 1
 	if m.errMsg != "" {
 		chrome++
 	}
@@ -326,16 +293,15 @@ type displayLine struct {
 
 func (m Model) listLines(inner int) []string {
 	if m.loading && len(m.all) == 0 {
-		return []string{m.paint(stDim.Render("  cargando…"), inner)}
+		return []string{stDim.Render("cargando…")}
 	}
 
 	visible := m.visible()
 	if len(visible) == 0 {
-		return []string{m.paint(stLegend.Render("  no hay puertos que coincidan"), inner)}
+		return []string{stLegend.Render("no hay puertos que coincidan")}
 	}
 
 	selected := m.selectedIndex(len(visible))
-
 	hideTag := m.hideTag()
 
 	// Split the visible ports into contiguous groups so each project renders
@@ -355,19 +321,18 @@ func (m Model) listLines(inner int) []string {
 		g.ports = append(g.ports, p)
 	}
 
-	var all []displayLine
-	all = append(all,
-		displayLine{text: m.paint(tableHeader(inner), inner), index: -1},
-		displayLine{text: m.paint("", inner), index: -1},
-	)
+	all := []displayLine{
+		{text: tableHeader(inner), index: -1},
+		{text: "", index: -1},
+	}
 	for gi, g := range groups {
 		if gi > 0 {
-			all = append(all, displayLine{text: m.paint("", inner), index: -1})
+			all = append(all, displayLine{text: "", index: -1})
 		}
 		all = append(all, displayLine{text: groupHeader(g.ports[0], len(g.ports), inner), index: -1})
 		for j, p := range g.ports {
 			index := g.first + j
-			all = append(all, displayLine{text: dataRow(p, index == selected, stripeFor(j), hideTag, inner), index: index})
+			all = append(all, displayLine{text: dataRow(p, index == selected, hideTag, inner), index: index})
 		}
 	}
 
@@ -402,15 +367,6 @@ func (m Model) listLines(inner int) []string {
 	return out
 }
 
-// stripeFor alternates the row background inside a project table so the eye
-// can follow one line across the columns.
-func stripeFor(rowInGroup int) lipgloss.TerminalColor {
-	if rowInGroup%2 == 1 {
-		return colStripeB
-	}
-	return colStripeA
-}
-
 // tableHeader is the single column legend shown above the list.
 func tableHeader(inner int) string {
 	processW, commandW, tagsW := columnWidths(inner)
@@ -421,10 +377,10 @@ func tableHeader(inner int) string {
 	}
 	line += " " + padLeft("PID", 8) + " " + padRight("", tagsW)
 
-	return stLegend.Render(padRight(truncate(line, inner), inner))
+	return stDim.Render(padRight(truncate(line, inner), inner))
 }
 
-// groupHeader is the title band of a project table: name, path and count.
+// groupHeader is the title of a project table: name, path and count.
 func groupHeader(p ports.Port, count int, inner int) string {
 	key := groupKey(p)
 	name := "sin proyecto"
@@ -442,10 +398,8 @@ func groupHeader(p ports.Port, count int, inner int) string {
 		}
 	}
 
-	band := lipgloss.NewStyle().Background(colBand)
-
 	// Long project paths are not the point; the process name is. Cap the path
-	// so it never eats the whole band.
+	// so it never eats the whole line.
 	if pathLabel != "" {
 		maxPath := inner/2 - len(name) - 6
 		if maxPath < 12 {
@@ -454,22 +408,21 @@ func groupHeader(p ports.Port, count int, inner int) string {
 		pathLabel = truncate(pathLabel, maxPath)
 	}
 
-	left := band.Render(" ") + stGroup.Background(colBand).Render("▸ "+name)
+	left := stGroup.Render("▸ " + name)
 	if pathLabel != "" {
-		left += band.Render("  ") + stBand.Background(colBand).Render(pathLabel)
+		left += "  " + stBand.Render(pathLabel)
 	}
 
-	badge := fmt.Sprintf("%d puertos ", count)
+	badge := fmt.Sprintf("%d puertos", count)
 	if count == 1 {
-		badge = "1 puerto "
+		badge = "1 puerto"
 	}
 	gap := inner - visibleWidth(left) - visibleWidth(badge)
 	if gap < 0 {
 		gap = 0
 		left = truncate(left, inner-visibleWidth(badge))
 	}
-	out := left + band.Render(strings.Repeat(" ", gap)) + stBand.Background(colBand).Render(badge)
-	return resumeBG(padRight(out, inner), colBand)
+	return padRight(left+strings.Repeat(" ", gap)+stBand.Render(badge), inner)
 }
 
 type segment struct {
@@ -504,130 +457,116 @@ func columnWidths(inner int) (processW, commandW, tagsW int) {
 	return processW, commandW, tagsW
 }
 
-func dataRow(p ports.Port, selected bool, stripe lipgloss.TerminalColor, hideTag string, inner int) string {
+// dataRow draws one port. The selected row gets the purple fill and the pink
+// pointer; the others have no background at all.
+func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	processW, commandW, tagsW := columnWidths(inner)
-
-	// The selected row keeps its own highlight; the rest alternate stripes.
-	bg := stripe
-	base := stText
-	if selected {
-		bg = colSelBg
-		base = lipgloss.NewStyle().Foreground(colSelFg)
-	}
 
 	marker := "  "
 	if selected {
-		marker = "▌ "
+		marker = "❯ "
 	}
-
-	// On the mint selection the accent would vanish into the background, so
-	// the port and the marker switch to the selection's own ink.
-	portStyle := stPort
-	markerStyle := stMarker
-	if selected {
-		portStyle = lipgloss.NewStyle().Bold(true).Foreground(colSelFg)
-		markerStyle = lipgloss.NewStyle().Bold(true).Foreground(colSelFg)
-	}
-
-	process := processLabel(p)
 
 	pid := "—"
 	if p.PID > 0 {
 		pid = fmt.Sprintf("%d", p.PID)
 	}
 
-	// On the mint selection the tag colours would drown, so they switch to the
-	// selection ink as well.
-	tagStyle := func(st lipgloss.Style) func(...string) string {
-		if selected {
-			return lipgloss.NewStyle().Bold(true).Foreground(colSelFg).Render
-		}
-		return st.Render
-	}
-
 	var tags []string
 	if p.IsDev && hideTag != "dev" {
-		tags = append(tags, tagStyle(stDev)("dev"))
+		tags = append(tags, stDev.Render("dev"))
 	}
 	if p.Risk == ports.RiskCritical && hideTag != "crítico" {
-		tags = append(tags, tagStyle(stCrit)("crítico"))
+		tags = append(tags, stCrit.Render("crítico"))
 	}
 	if p.Risk == ports.RiskInfra && hideTag != "infra" {
-		tags = append(tags, tagStyle(stInfra)("infra"))
+		tags = append(tags, stInfra.Render("infra"))
 	}
 	tagStr := strings.Join(tags, " ")
 
-	segs := []segment{
-		{marker, markerStyle},
-		{padRight(fmt.Sprintf("%d/%s", p.Port, p.Protocol), 10), portStyle},
-		{" ", base},
-		{padRight(truncate(process, processW), processW), base},
-	}
-
-	// Secondary columns must stay readable, and on the selected row they need
-	// the selection's own foreground or they drown in the purple background.
-	secondary := stCmd
+	name := stText
 	if selected {
-		secondary = lipgloss.NewStyle().Foreground(colSelFg)
+		name = stStrong
 	}
 
+	segs := []segment{
+		{marker, stMarker},
+		{padRight(fmt.Sprintf("%d/%s", p.Port, p.Protocol), 10), stPort},
+		{" ", stText},
+		{padRight(truncate(processLabel(p), processW), processW), name},
+	}
 	if commandW > 0 {
 		segs = append(segs,
-			segment{" ", base},
-			segment{padRight(truncate(p.Command, commandW), commandW), secondary},
+			segment{" ", stText},
+			segment{padRight(truncate(p.Command, commandW), commandW), stCmd},
 		)
 	}
 	segs = append(segs,
-		segment{" ", base},
-		segment{padLeft(truncate(pid, 8), 8), secondary},
-		segment{" ", base},
-		segment{padLeft(truncate(tagStr, tagsW), tagsW), base},
+		segment{" ", stText},
+		segment{padLeft(truncate(pid, 8), 8), stCmd},
+		segment{" ", stText},
 	)
 
 	var b strings.Builder
 	total := 0
 	for _, s := range segs {
 		st := s.style
-		if bg != nil {
-			st = st.Background(bg)
+		if selected {
+			st = st.Background(colSelBg)
 		}
 		b.WriteString(st.Render(s.text))
 		total += visibleWidth(s.text)
 	}
+
+	// Tags carry their own colour, so they are rendered first and the
+	// selection fill is put behind them afterwards.
+	tagCell := padLeft(truncate(tagStr, tagsW), tagsW)
+	if selected {
+		tagCell = fillBG(tagCell, colSelBg)
+	}
+	b.WriteString(tagCell)
+	total += tagsW
+
 	if total < inner {
 		filler := strings.Repeat(" ", inner-total)
-		if bg != nil {
-			b.WriteString(lipgloss.NewStyle().Background(bg).Render(filler))
-		} else {
-			b.WriteString(filler)
+		if selected {
+			filler = lipgloss.NewStyle().Background(colSelBg).Render(filler)
 		}
+		b.WriteString(filler)
 	}
 	out := b.String()
 	if total > inner {
-		// Extremely narrow terminals: never let a row break the frame.
+		// Extremely narrow terminals: never let a row break the box.
 		return truncate(out, inner)
-	}
-	if bg != nil {
-		return resumeBG(out, bg)
 	}
 	return out
 }
 
+// fillBG puts a background behind text that already carries its own
+// foreground colours: each reset inside it re-asserts the background.
+func fillBG(s string, c lipgloss.TerminalColor) string {
+	probe := lipgloss.NewStyle().Background(c).Render("\x01")
+	i := strings.IndexByte(probe, 1)
+	if i <= 0 {
+		return s
+	}
+	seq := probe[:i]
+	return seq + strings.ReplaceAll(s, "\x1b[0m", "\x1b[0m"+seq) + "\x1b[0m"
+}
+
 func (m Model) confirmView() string {
 	p := m.confirmPort
-	inner := m.innerWidth()
-	if inner > 62 {
-		inner = 62
+	bw := m.boxWidth()
+	if bw > 70 {
+		bw = 70
 	}
+	inner := bw - 4
 
 	kv := func(k, v string) string {
-		return stLegend.Render(padLeft(k, 9)) + "  " + stText.Render(padRight(truncate(v, inner-11), inner-11))
+		return stLabel.Render(padLeft(k, 9)) + "  " + stText.Render(truncate(v, inner-11))
 	}
 
 	lines := []string{
-		stDanger.Render("¿Matar este proceso?"),
-		stFaint.Render(strings.Repeat("─", inner)),
-		"",
 		kv("proceso", processLabel(p)),
 		kv("pid", fmt.Sprint(p.PID)),
 		kv("puerto", fmt.Sprintf("%d %s", p.Port, p.Protocol)),
@@ -652,33 +591,24 @@ func (m Model) confirmView() string {
 		if p.Unit != "" {
 			service = "es el servicio " + p.Unit
 		}
-		lines = append(lines,
-			"",
-			stDanger.Render(padRight(truncate("! "+service+": podrías tumbar la red, tu sesión o el equipo", inner), inner)),
-		)
+		lines = append(lines, "", stDanger.Render("! "+service+": podrías tumbar la red, tu sesión o el equipo"))
 	case p.Risk == ports.RiskInfra:
-		lines = append(lines,
-			"",
-			stRoot.Render(padRight(truncate("! da red a tus contenedores: tus contenedores podrían quedarse sin red", inner), inner)),
-		)
+		lines = append(lines, "", stRoot.Render("! da red a tus contenedores: tus contenedores podrían quedarse sin red"))
 	case !p.IsMine:
-		lines = append(lines,
-			"",
-			stRoot.Render(padRight(truncate("! este proceso es de otro usuario, matarlo puede afectar tu sistema", inner), inner)),
-		)
+		lines = append(lines, "", stRoot.Render("! este proceso es de otro usuario, matarlo puede afectar tu sistema"))
 	}
 
 	confirmLabel := "[y] sí, matar"
 	if p.Risk == ports.RiskCritical {
 		confirmLabel = "[y] matar de todas formas"
 	}
-
 	lines = append(lines,
 		"",
-		stDanger.Render(confirmLabel)+"   "+stFaint.Render("[n/esc] cancelar"),
-		stFaint.Render("se envía SIGTERM; el proceso puede tardar un momento en cerrar"),
+		stDanger.Render(confirmLabel)+"   "+stDim.Render("[n/esc] cancelar"),
+		stDim.Render("se envía SIGTERM; el proceso puede tardar un momento en cerrar"),
 	)
-	box := stFrame.Render(lipgloss.JoinVertical(lipgloss.Left, m.paintAll(lines, inner)...))
+
+	box := strings.Join(makeBox("¿Matar este proceso?", stDanger, lines, bw), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
 	}

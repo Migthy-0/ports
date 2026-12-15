@@ -81,18 +81,6 @@ func TestTabsFilterByRisk(t *testing.T) {
 	}
 }
 
-func TestZebraStripesAlternate(t *testing.T) {
-	// Two colors, alternating: 0,1,0,1…
-	if stripeFor(0) == stripeFor(1) {
-		t.Error("los renglones 0 y 1 deberían tener colores distintos")
-	}
-	if stripeFor(0) != stripeFor(2) {
-		t.Error("los renglones 0 y 2 deberían repetir el color")
-	}
-	if stripeFor(1) != stripeFor(3) {
-		t.Error("los renglones 1 y 3 deberían repetir el color")
-	}
-}
 func TestViewRenders(t *testing.T) {
 	m := New()
 	m.tab = tabAll
@@ -180,15 +168,27 @@ func TestFrameFitsTerminalWidth(t *testing.T) {
 	m.width = 80
 	m.height = 30
 
-	// Every line of the frame must be exactly the frame width: a shorter line
-	// breaks the right border, a longer one clips it.
+	// Every box line must be exactly the box width (after the indent): a
+	// shorter line breaks the right border, a longer one clips it. No line may
+	// ever be wider than the terminal.
 	want := m.boxWidth()
+	boxLines := 0
 	for i, line := range strings.Split(m.View(), "\n") {
-		if w := visibleWidth(line); w != want {
-			t.Errorf("línea %d mide %d columnas, esperaba %d", i, w, want)
+		if w := visibleWidth(line); w > m.width {
+			t.Errorf("línea %d mide %d columnas, la terminal mide %d", i, w, m.width)
+		}
+		trimmed := strings.TrimLeft(line, " ")
+		if strings.HasPrefix(trimmed, "╭") || strings.HasPrefix(trimmed, "│") || strings.HasPrefix(trimmed, "╰") {
+			boxLines++
+			if got := visibleWidth(trimmed); got != want {
+				t.Errorf("línea %d de la caja mide %d columnas, esperaba %d", i, got, want)
+			}
 		}
 	}
-	if want > 78 {
+	if boxLines == 0 {
+		t.Error("no se dibujó ninguna caja")
+	}
+	if want > 76 {
 		t.Errorf("la caja mide %d en una terminal de 80: no deja margen", want)
 	}
 }
@@ -253,7 +253,7 @@ func TestTagMatchingActiveTabIsHidden(t *testing.T) {
 
 	labels := map[string]string{"dev": "dev", "crítico": "crítico", "infra": "infra"}
 	for _, c := range cases {
-		row := dataRow(c.port, false, colStripeA, c.hideTag, 100)
+		row := dataRow(c.port, false, c.hideTag, 100)
 		label := ""
 		switch {
 		case c.port.IsDev:
