@@ -10,6 +10,7 @@ import (
 	"github.com/mattn/go-runewidth"
 
 	"openports/internal/ports"
+	"openports/internal/version"
 )
 
 // "Aurora Neon" palette, shared with dev-tui. There is no solid background:
@@ -77,7 +78,7 @@ func (m Model) View() string {
 
 	var lines []string
 	lines = append(lines, indent(m.tabsLine(bw)), "")
-	lines = append(lines, indentAll(makeBox("puertos · qué está escuchando en tu compu", stTitle, status, bw))...)
+	lines = append(lines, indentAll(makeBox("puertos "+version.String()+" · qué está escuchando en tu compu", stTitle, status, bw))...)
 	lines = append(lines, "")
 	lines = append(lines, indentAll(makeBox("Puertos", stBoxName, m.listLines(inner), bw))...)
 	if legend := m.legendLine(inner); legend != "" {

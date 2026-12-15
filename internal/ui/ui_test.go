@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"openports/internal/ports"
+	"openports/internal/version"
 )
 
 func sample() []ports.Port {
@@ -354,5 +355,16 @@ func TestPartialResultKeepsTheList(t *testing.T) {
 	}
 	if got.lastRefresh.IsZero() {
 		t.Error("el reloj de refresco no se actualizó")
+	}
+}
+
+func TestViewShowsVersion(t *testing.T) {
+	m := New()
+	m.all = sample()
+	m.lastRefresh = time.Now()
+	m.width = 100
+
+	if !strings.Contains(m.View(), version.String()) {
+		t.Errorf("la pantalla no muestra la versión %q", version.String())
 	}
 }
