@@ -24,11 +24,11 @@ One binary. No daemon, no sudo, and it never opens a network port by itself. Bui
 
 You need either a ready-made binary (easiest) or the Go toolchain to build it yourself.
 
-The app, the binary and the release files are called `ports`. The GitHub repository keeps its original name, `puertos`, and releases up to v0.4.0 shipped the files as `puertos-*`.
+The app, the binary, the release files and the GitHub repository are all called `ports`. Releases up to v0.4.0 shipped the files as `puertos-*`, and the repository was called `puertos` until v0.5.0 (the old address still redirects).
 
 ### Option A: download the binary
 
-Go to the [latest release](https://github.com/Migthy-0/puertos/releases/latest) and download the file for your system.
+Go to the [latest release](https://github.com/Migthy-0/ports/releases/latest) and download the file for your system.
 
 **Linux**
 
@@ -61,8 +61,8 @@ certutil -hashfile ports-windows-amd64.exe SHA256   # Windows
 Requires Go (the version in `go.mod`, 1.27.4 or newer) and git.
 
 ```sh
-git clone https://github.com/Migthy-0/puertos.git
-cd puertos
+git clone https://github.com/Migthy-0/ports.git
+cd ports
 go build -o ports .
 ./ports
 ```

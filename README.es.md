@@ -24,11 +24,11 @@ Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sol
 
 Necesitas un binario ya compilado (lo más fácil) o la herramienta de Go para compilarlo tú.
 
-La app, el binario y los archivos del release se llaman `ports`. El repositorio de GitHub conserva su nombre original, `puertos`, y los releases hasta la v0.4.0 publicaron los archivos como `puertos-*`.
+La app, el binario, los archivos del release y el repositorio de GitHub se llaman `ports`. Los releases hasta la v0.4.0 publicaron los archivos como `puertos-*`, y el repositorio se llamó `puertos` hasta la v0.5.0 (la dirección vieja sigue redirigiendo).
 
 ### Opción A: descargar el binario
 
-Entra al [último release](https://github.com/Migthy-0/puertos/releases/latest) y descarga el archivo de tu sistema.
+Entra al [último release](https://github.com/Migthy-0/ports/releases/latest) y descarga el archivo de tu sistema.
 
 **Linux**
 
@@ -61,8 +61,8 @@ certutil -hashfile ports-windows-amd64.exe SHA256   # Windows
 Requiere Go (la versión de `go.mod`, 1.27.4 o más nueva) y git.
 
 ```sh
-git clone https://github.com/Migthy-0/puertos.git
-cd puertos
+git clone https://github.com/Migthy-0/ports.git
+cd ports
 go build -o ports .
 ./ports
 ```
