@@ -37,7 +37,7 @@ func enrichSocket(r rawSocket, _ procTable) Port {
 	if r.PID <= 0 {
 		// We could not read the owner, so it belongs to root: unsafe to stop.
 		p.Risk = RiskCritical
-		p.RiskReason = "proceso de root; no puedo inspeccionarlo"
+		p.RiskReason = i18n.T("ports.reason.root_opaque")
 		return p
 	}
 	p.Command = readCmdline(r.PID)

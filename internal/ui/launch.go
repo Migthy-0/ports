@@ -29,14 +29,29 @@ const (
 
 const (
 	defaultLaunchPort = "8080"
-	formLabelWidth    = 10 // "plantilla" plus a gap
 	formMaxBoxWidth   = 70
 	maxErrorLines     = 8
 )
 
-var formLabels = [rowCount]string{"plantilla", "puerto", "carpeta", "comando", "mantener"}
+// formLabelKeys are the catalog keys of the form row names, by row.
+var formLabelKeys = [rowCount]string{
+	"ui.form.label.template", "ui.form.label.port", "ui.form.label.dir",
+	"ui.form.label.command", "ui.form.label.keep",
+}
 
-// launchForm is the state of the "levantar un puerto" screen.
+// formLabels are the row names in the current language and the width of the
+// label column: the widest name plus one gap column.
+func formLabels() (labels [rowCount]string, width int) {
+	for i, key := range formLabelKeys {
+		labels[i] = i18n.T(key)
+		if w := visibleWidth(labels[i]); w+1 > width {
+			width = w + 1
+		}
+	}
+	return labels, width
+}
+
+// launchForm is the state of the "start a port" screen.
 type launchForm struct {
 	template int
 	port     textinput.Model
@@ -79,7 +94,7 @@ func newLaunchForm() launchForm {
 	}
 	f.port.CharLimit = 5
 	f.port.Placeholder = "8080"
-	f.command.Placeholder = "comando; {port} se reemplaza por el puerto"
+	f.command.Placeholder = i18n.T("ui.form.command_placeholder")
 	return f
 }
 
@@ -98,7 +113,7 @@ func (m Model) KeptSummary() []string {
 	}
 	var lines []string
 	for _, port := range m.launcher.Kept() {
-		lines = append(lines, "sigue vivo: :"+strconv.Itoa(port)+"  (log: "+tildeHome(launch.LogFile(port))+")")
+		lines = append(lines, i18n.T("ui.kept.summary", port, tildeHome(launch.LogFile(port))))
 	}
 	return lines
 }
@@ -253,7 +268,7 @@ func (m Model) startLaunch() (tea.Model, tea.Cmd) {
 	}
 	spec, ok := m.form.spec()
 	if !ok {
-		m.form.err = "falta el puerto"
+		m.form.err = i18n.T("ui.form.err.port_missing")
 		return m, nil
 	}
 	m.form.err = ""
@@ -273,9 +288,9 @@ func (m Model) onLaunchResult(msg launchResultMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.errMsg = ""
-	m.notice = "levantado en :" + strconv.Itoa(msg.port)
+	m.notice = i18n.T("ui.notice.started", msg.port)
 	if msg.keep {
-		m.notice += "  · sigue vivo al cerrar · log: " + tildeHome(launch.LogFile(msg.port))
+		m.notice += i18n.T("ui.notice.kept", tildeHome(launch.LogFile(msg.port)))
 	}
 	m.form = newLaunchForm()
 	m.screen = viewList
@@ -359,14 +374,18 @@ func (m Model) launchView() string {
 	}
 	inner := bw - 4
 	f := m.form
-	valueW := inner - 2 - formLabelWidth
+	labels, labelW := formLabels()
+	valueW := inner - 2 - labelW
+	// The placeholder follows the current language even on a form built before
+	// the language was chosen.
+	f.command.Placeholder = i18n.T("ui.form.command_placeholder")
 
 	row := func(i int, value string) string {
 		marker, label := "  ", stLabel
 		if f.focus == i {
 			marker, label = "❯ ", stTitle
 		}
-		return stMarker.Render(marker) + label.Render(padRight(formLabels[i], formLabelWidth)) + value
+		return stMarker.Render(marker) + label.Render(padRight(labels[i], labelW)) + value
 	}
 	input := func(in textinput.Model) string {
 		in.Width = valueW - 1
@@ -379,18 +398,18 @@ func (m Model) launchView() string {
 		row(rowPort, input(f.port)),
 		row(rowDir, input(f.dir)),
 		row(rowCommand, input(f.command)),
-		row(rowKeep, stLabel.Render(truncate(checkbox(f.keep)+" seguir vivo al cerrar la TUI", valueW))),
+		row(rowKeep, stLabel.Render(truncate(checkbox(f.keep)+" "+i18n.T("ui.form.keep_checkbox"), valueW))),
 		"",
 		m.previewLine(inner),
 	}
 	if f.keep {
 		// Its own line: the command line above is usually already full.
-		lines = append(lines, stLabel.Render(truncate("seguirá vivo al cerrar · log: "+tildeHome(launch.LogFile(m.form.portNumber())), inner)))
+		lines = append(lines, stLabel.Render(truncate(i18n.T("ui.form.keep_note", tildeHome(launch.LogFile(m.form.portNumber()))), inner)))
 	}
 
 	switch {
 	case f.busy:
-		lines = append(lines, "", stMarker.Render("levantando…")+stDim.Render("  esperando que el puerto responda"))
+		lines = append(lines, "", stMarker.Render(i18n.T("ui.form.starting"))+stDim.Render(i18n.T("ui.form.starting_hint")))
 	case f.err != "":
 		lines = append(lines, "")
 		errLines := wrapText(f.err, inner-2)
@@ -406,8 +425,8 @@ func (m Model) launchView() string {
 		}
 	}
 
-	footer := stDim.Render(truncate("Tab: siguiente  ·  ←→: plantilla  ·  Espacio: mantener  ·  Enter: levantar  ·  Esc: cancelar", m.boxWidth()))
-	block := strings.Join(append(makeBox("Levantar un puerto", stBoxName, lines, bw), "", footer), "\n")
+	footer := stDim.Render(truncate(i18n.T("ui.form.footer"), m.boxWidth()))
+	block := strings.Join(append(makeBox(i18n.T("ui.form.title"), stBoxName, lines, bw), "", footer), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, block))
 	}
@@ -419,9 +438,9 @@ func (m Model) launchView() string {
 func (m Model) previewLine(inner int) string {
 	spec, ok := m.form.spec()
 	if !ok || spec.Command == "" {
-		return stDim.Render(truncate("completa el puerto y el comando para ver qué se va a ejecutar", inner))
+		return stDim.Render(truncate(i18n.T("ui.form.preview_hint"), inner))
 	}
-	text := "se ejecutará: PORT=" + strconv.Itoa(spec.Port) + " " + spec.Expanded() + "  en " + strings.TrimSpace(m.form.dir.Value())
+	text := i18n.T("ui.form.preview", spec.Port, spec.Expanded(), strings.TrimSpace(m.form.dir.Value()))
 	return stLabel.Render(truncate(text, inner))
 }
 

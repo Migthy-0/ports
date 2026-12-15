@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 
+	"openports/internal/i18n"
 	"openports/internal/ports"
 	"openports/internal/version"
 )
@@ -57,6 +58,92 @@ var (
 	stBoxName   = lipgloss.NewStyle().Bold(true).Foreground(colBlue)
 )
 
+// tagID identifies a tag by meaning, independent of the language it is shown
+// in. Logic compares tagIDs; only rendering translates them.
+type tagID int
+
+const (
+	tagNone tagID = iota
+	tagDev
+	tagCritical
+	tagInfra
+	tagHere
+	tagKept
+)
+
+// tagText is the translated tag shown in the rows.
+func tagText(t tagID) string {
+	switch t {
+	case tagDev:
+		return i18n.T("ui.tag.dev")
+	case tagCritical:
+		return i18n.T("ui.tag.critical")
+	case tagInfra:
+		return i18n.T("ui.tag.infra")
+	case tagHere:
+		return i18n.T("ui.tag.here")
+	case tagKept:
+		return i18n.T("ui.tag.kept")
+	}
+	return ""
+}
+
+// tagStyle is the colour of a tag.
+func tagStyle(t tagID) lipgloss.Style {
+	switch t {
+	case tagDev:
+		return stDev
+	case tagCritical:
+		return stCrit
+	case tagInfra:
+		return stInfra
+	case tagHere:
+		return stLaunched
+	case tagKept:
+		return stKept
+	}
+	return stText
+}
+
+// portTags are the status tags of a port, in display order, leaving out the
+// one that would be redundant in the active tab (hide).
+func portTags(p ports.Port, hide tagID) []tagID {
+	var tags []tagID
+	if p.Kept {
+		tags = append(tags, tagKept)
+	} else if p.Launched {
+		tags = append(tags, tagHere)
+	}
+	if p.IsDev && hide != tagDev && p.Container == "" {
+		tags = append(tags, tagDev)
+	}
+	if p.Risk == ports.RiskCritical && hide != tagCritical {
+		tags = append(tags, tagCritical)
+	}
+	if p.Risk == ports.RiskInfra && hide != tagInfra {
+		tags = append(tags, tagInfra)
+	}
+	return tags
+}
+
+// splitFormat renders a "%s" template (a catalog text with one placeholder)
+// around an already styled value, so word order may differ per language.
+func splitFormat(key, value string, text, val lipgloss.Style) string {
+	before, after, _ := strings.Cut(i18n.T(key), "%s")
+	return text.Render(before) + val.Render(value) + text.Render(after)
+}
+
+// maxLabelWidth is the display width of the widest text.
+func maxLabelWidth(labels ...string) int {
+	w := 0
+	for _, l := range labels {
+		if lw := visibleWidth(l); lw > w {
+			w = lw
+		}
+	}
+	return w
+}
+
 const (
 	defaultBoxWidth = 96
 	minBoxWidth     = 40
@@ -76,11 +163,11 @@ func (m Model) View() string {
 	inner := m.innerWidth()
 
 	status := []string{
-		stLabel.Render("último refresco hace ") + stStrong.Render(m.elapsedLabel()) + stDim.Render("  ·  manual con r"),
-		stLabel.Render("filtro : ") + m.filterText(),
+		splitFormat("ui.status.refresh", m.elapsedLabel(), stLabel, stStrong) + stDim.Render(i18n.T("ui.status.manual")),
+		stLabel.Render(i18n.T("ui.status.filter")) + m.filterText(),
 	}
 	if m.containerNote != "" {
-		status = append(status, stDim.Render("contenedores : "+m.containerNote))
+		status = append(status, stDim.Render(i18n.T("ui.status.containers", m.containerNote)))
 	}
 	if m.errMsg != "" {
 		status = append(status, stDanger.Render("! "+m.errMsg))
@@ -91,9 +178,9 @@ func (m Model) View() string {
 
 	var lines []string
 	lines = append(lines, indent(m.tabsLine(bw)), "")
-	lines = append(lines, indentAll(makeBox("puertos "+version.String()+" · qué está escuchando en tu compu", stTitle, status, bw))...)
+	lines = append(lines, indentAll(makeBox(i18n.T("ui.title", version.String()), stTitle, status, bw))...)
 	lines = append(lines, "")
-	lines = append(lines, indentAll(makeBox("Puertos", stBoxName, m.listLines(inner), bw))...)
+	lines = append(lines, indentAll(makeBox(i18n.T("ui.box.ports"), stBoxName, m.listLines(inner), bw))...)
 	if legend := m.legendLine(inner); legend != "" {
 		lines = append(lines, indent(legend))
 	}
@@ -206,9 +293,11 @@ func formatAgo(d time.Duration) string {
 
 func (m Model) filterText() string {
 	if m.filterOn || m.filter.Value() != "" {
-		return m.filter.View()
+		f := m.filter
+		f.Placeholder = i18n.T("ui.filter.placeholder")
+		return f.View()
 	}
-	return stDim.Render("/  filtrar dentro de esta pestaña")
+	return stDim.Render(i18n.T("ui.status.filter_hint"))
 }
 
 // tabsLine renders the tabs as dev-tui does: the active one is a filled pill,
@@ -218,9 +307,9 @@ func (m Model) tabsLine(width int) string {
 	for i, tab := range tabs {
 		count := m.tabCount(i)
 		if i == m.tab {
-			b.WriteString(stTabOn.Render(fmt.Sprintf(" ● %s %d ", tab.label, count)))
+			b.WriteString(stTabOn.Render(fmt.Sprintf(" ● %s %d ", tab.label(), count)))
 		} else {
-			b.WriteString(stDim.Render(fmt.Sprintf(" %d: %s %d ", i+1, tab.label, count)))
+			b.WriteString(stDim.Render(fmt.Sprintf(" %d: %s %d ", i+1, tab.label(), count)))
 		}
 		if i < len(tabs)-1 {
 			b.WriteString(stDim.Render("│"))
@@ -233,50 +322,43 @@ func (m Model) tabsLine(width int) string {
 // reading the screen. It only mentions the tags that are actually visible.
 func (m Model) legendLine(inner int) string {
 	hide := m.hideTag()
-	seen := map[string]bool{}
+	seen := map[tagID]bool{}
+	clis := map[string]bool{}
 	for _, p := range m.visible() {
 		if p.Container != "" {
-			seen[p.ContainerCLI] = true
+			clis[p.ContainerCLI] = true
 		}
-		if p.IsDev && hide != "dev" && p.Container == "" {
-			seen["dev"] = true
-		}
-		if p.Risk == ports.RiskCritical && hide != "crítico" {
-			seen["crítico"] = true
-		}
-		if p.Risk == ports.RiskInfra && hide != "infra" {
-			seen["infra"] = true
+		for _, t := range portTags(p, hide) {
+			seen[t] = true
 		}
 	}
 
-	for _, p := range m.visible() {
-		if p.Kept {
-			seen["queda"] = true
-		} else if p.Launched {
-			seen["aquí"] = true
-		}
+	legendKeys := map[tagID]string{
+		tagHere:     "ui.legend.here",
+		tagKept:     "ui.legend.kept",
+		tagDev:      "ui.legend.dev",
+		tagInfra:    "ui.legend.infra",
+		tagCritical: "ui.legend.critical",
+	}
+	entry := func(t tagID) string {
+		return tagStyle(t).Render(tagText(t)) + stLegend.Render(i18n.T(legendKeys[t]))
 	}
 
 	var parts []string
-	if seen["aquí"] {
-		parts = append(parts, stLaunched.Render("aquí")+stLegend.Render(" levantado desde puertos, se cierra al salir"))
-	}
-	if seen["queda"] {
-		parts = append(parts, stKept.Render("queda")+stLegend.Render(" levantado desde puertos, sigue vivo al salir"))
-	}
-	for _, cli := range []string{"docker", "podman"} {
-		if seen[cli] {
-			parts = append(parts, stContainer.Render(cli)+stLegend.Render(" contenedor, Enter lo detiene con "+cli+" stop"))
+	for _, t := range []tagID{tagHere, tagKept} {
+		if seen[t] {
+			parts = append(parts, entry(t))
 		}
 	}
-	if seen["dev"] {
-		parts = append(parts, stDev.Render("dev")+stLegend.Render(" desarrollo"))
+	for _, cli := range []string{"docker", "podman"} {
+		if clis[cli] {
+			parts = append(parts, stContainer.Render(cli)+stLegend.Render(i18n.T("ui.legend.container", cli)))
+		}
 	}
-	if seen["infra"] {
-		parts = append(parts, stInfra.Render("infra")+stLegend.Render(" red de contenedores"))
-	}
-	if seen["crítico"] {
-		parts = append(parts, stCrit.Render("crítico")+stLegend.Render(" servicio del sistema"))
+	for _, t := range []tagID{tagDev, tagInfra, tagCritical} {
+		if seen[t] {
+			parts = append(parts, entry(t))
+		}
 	}
 	if len(parts) == 0 {
 		return ""
@@ -285,23 +367,22 @@ func (m Model) legendLine(inner int) string {
 }
 
 func (m Model) footerLine(width int) string {
-	keys := "  Tab / ←→: pestañas  ·  ↑↓ / j k: mover  ·  Enter: matar  ·  o: abrir  ·  n: levantar  ·  r: refrescar  ·  /: filtrar  ·  q: salir"
-	return stDim.Render(truncate(keys, width))
+	return stDim.Render(truncate(i18n.T("ui.footer.list"), width))
 }
 
 // hideTag is the tag that would be redundant inside the active tab:
-// everything in the desarrollo tab is dev, everything in the críticos tab is
+// everything in the dev tab is dev, everything in the critical tab is
 // critical, and so on.
-func (m Model) hideTag() string {
+func (m Model) hideTag() tagID {
 	switch m.tabIndex() {
 	case tabDev:
-		return "dev"
+		return tagDev
 	case tabCritical:
-		return "crítico"
+		return tagCritical
 	case tabInfra:
-		return "infra"
+		return tagInfra
 	default:
-		return ""
+		return tagNone
 	}
 }
 
@@ -335,12 +416,12 @@ type displayLine struct {
 
 func (m Model) listLines(inner int) []string {
 	if m.loading && len(m.all) == 0 {
-		return []string{stDim.Render("cargando…")}
+		return []string{stDim.Render(i18n.T("ui.list.loading"))}
 	}
 
 	visible := m.visible()
 	if len(visible) == 0 {
-		return []string{stLegend.Render("no hay puertos que coincidan")}
+		return []string{stLegend.Render(i18n.T("ui.list.empty"))}
 	}
 
 	selected := m.selectedIndex(len(visible))
@@ -413,11 +494,12 @@ func (m Model) listLines(inner int) []string {
 func tableHeader(inner int) string {
 	processW, commandW, tagsW := columnWidths(inner)
 
-	line := "  " + padRight("PUERTO", 10) + " " + padRight("PROCESO", processW)
+	line := "  " + padRight(truncate(i18n.T("ui.table.port"), 10), 10) + " " +
+		padRight(truncate(i18n.T("ui.table.process"), processW), processW)
 	if commandW > 0 {
-		line += " " + padRight("COMANDO", commandW)
+		line += " " + padRight(truncate(i18n.T("ui.table.command"), commandW), commandW)
 	}
-	line += " " + padLeft("PID", 8) + " " + padRight("", tagsW)
+	line += " " + padLeft(truncate(i18n.T("ui.table.pid"), 8), 8) + " " + padRight("", tagsW)
 
 	return stDim.Render(padRight(truncate(line, inner), inner))
 }
@@ -425,15 +507,15 @@ func tableHeader(inner int) string {
 // groupHeader is the title of a project table: name, path and count.
 func groupHeader(p ports.Port, count int, inner int) string {
 	key := groupKey(p)
-	name := "sin proyecto"
+	name := i18n.T("ui.group.no_project")
 	pathLabel := ""
 
 	if p.Container != "" {
-		name = "contenedores"
+		name = i18n.T("ui.group.containers")
 	} else if key != "" {
 		name = filepath.Base(key)
 		if key == "/" {
-			name, pathLabel = "/", "raíz del sistema"
+			name, pathLabel = "/", i18n.T("ui.group.system_root")
 		} else {
 			pathLabel = tildeHome(key)
 		}
@@ -457,9 +539,9 @@ func groupHeader(p ports.Port, count int, inner int) string {
 		left += "  " + stBand.Render(pathLabel)
 	}
 
-	badge := fmt.Sprintf("%d puertos", count)
+	badge := i18n.T("ui.group.count_many", count)
 	if count == 1 {
-		badge = "1 puerto"
+		badge = i18n.T("ui.group.count_one")
 	}
 	gap := inner - visibleWidth(left) - visibleWidth(badge)
 	if gap < 0 {
@@ -503,7 +585,7 @@ func columnWidths(inner int) (processW, commandW, tagsW int) {
 
 // dataRow draws one port. The selected row gets the purple fill and the pink
 // pointer; the others have no background at all.
-func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
+func dataRow(p ports.Port, selected bool, hideTag tagID, inner int) string {
 	processW, commandW, tagsW := columnWidths(inner)
 
 	marker := "  "
@@ -520,19 +602,8 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 	if p.Container != "" && p.ContainerCLI != "" {
 		tags = append(tags, stContainer.Render(p.ContainerCLI))
 	}
-	if p.Kept {
-		tags = append(tags, stKept.Render("queda"))
-	} else if p.Launched {
-		tags = append(tags, stLaunched.Render("aquí"))
-	}
-	if p.IsDev && hideTag != "dev" && p.Container == "" {
-		tags = append(tags, stDev.Render("dev"))
-	}
-	if p.Risk == ports.RiskCritical && hideTag != "crítico" {
-		tags = append(tags, stCrit.Render("crítico"))
-	}
-	if p.Risk == ports.RiskInfra && hideTag != "infra" {
-		tags = append(tags, stInfra.Render("infra"))
+	for _, t := range portTags(p, hideTag) {
+		tags = append(tags, tagStyle(t).Render(tagText(t)))
 	}
 	tagStr := strings.Join(tags, " ")
 
@@ -543,7 +614,7 @@ func dataRow(p ports.Port, selected bool, hideTag string, inner int) string {
 
 	command := p.Command
 	if p.Container != "" {
-		command = "imagen: " + p.Image
+		command = i18n.T("ui.row.image", p.Image)
 	}
 
 	segs := []segment{
@@ -622,53 +693,58 @@ func (m Model) confirmView() string {
 	}
 	inner := bw - 4
 
+	// The label column is as wide as the widest label plus a gap column.
+	lProcess, lPID, lPort := i18n.T("ui.confirm.kill.process"), i18n.T("ui.confirm.kill.pid"), i18n.T("ui.confirm.kill.port")
+	lCommand, lDir := i18n.T("ui.confirm.kill.command"), i18n.T("ui.confirm.kill.dir")
+	lService, lRisk := i18n.T("ui.confirm.kill.service"), i18n.T("ui.confirm.kill.risk")
+	labelW := maxLabelWidth(lProcess, lPID, lPort, lCommand, lDir, lService, lRisk) + 1
 	kv := func(k, v string) string {
-		return stLabel.Render(padLeft(k, 9)) + "  " + stText.Render(truncate(v, inner-11))
+		return stLabel.Render(padLeft(k, labelW)) + "  " + stText.Render(truncate(v, inner-labelW-2))
 	}
 
 	lines := []string{
-		kv("proceso", processLabel(p)),
-		kv("pid", fmt.Sprint(p.PID)),
-		kv("puerto", fmt.Sprintf("%d %s", p.Port, p.Protocol)),
+		kv(lProcess, processLabel(p)),
+		kv(lPID, fmt.Sprint(p.PID)),
+		kv(lPort, fmt.Sprintf("%d %s", p.Port, p.Protocol)),
 	}
 	if p.Command != "" {
-		lines = append(lines, kv("comando", p.Command))
+		lines = append(lines, kv(lCommand, p.Command))
 	}
 	if p.Cwd != "" {
-		lines = append(lines, kv("carpeta", tildeHome(p.Cwd)))
+		lines = append(lines, kv(lDir, tildeHome(p.Cwd)))
 	}
 	if p.Unit != "" {
-		lines = append(lines, kv("servicio", p.Unit))
+		lines = append(lines, kv(lService, p.Unit))
 	}
 	if p.Risk != ports.RiskNone {
-		lines = append(lines, kv("riesgo", riskLabel(p)))
+		lines = append(lines, kv(lRisk, riskLabel(p)))
 	}
 
 	// The warning grows with the consequence of stopping the process.
 	switch {
 	case p.Risk == ports.RiskCritical:
-		service := "es un servicio del sistema"
+		service := i18n.T("ui.confirm.kill.service_generic")
 		if p.Unit != "" {
-			service = "es el servicio " + p.Unit
+			service = i18n.T("ui.confirm.kill.service_named", p.Unit)
 		}
-		lines = append(lines, "", stDanger.Render("! "+service+": podrías tumbar la red, tu sesión o el equipo"))
+		lines = append(lines, "", stDanger.Render("! "+i18n.T("ui.confirm.kill.warn_critical", service)))
 	case p.Risk == ports.RiskInfra:
-		lines = append(lines, "", stRoot.Render("! da red a tus contenedores: tus contenedores podrían quedarse sin red"))
+		lines = append(lines, "", stRoot.Render("! "+i18n.T("ui.confirm.kill.warn_infra")))
 	case !p.IsMine:
-		lines = append(lines, "", stRoot.Render("! este proceso es de otro usuario, matarlo puede afectar tu sistema"))
+		lines = append(lines, "", stRoot.Render("! "+i18n.T("ui.confirm.kill.warn_other_user")))
 	}
 
-	confirmLabel := "[y] sí, matar"
+	confirmLabel := i18n.T("ui.confirm.kill.yes")
 	if p.Risk == ports.RiskCritical {
-		confirmLabel = "[y] matar de todas formas"
+		confirmLabel = i18n.T("ui.confirm.kill.yes_critical")
 	}
 	lines = append(lines,
 		"",
-		stDanger.Render(confirmLabel)+"   "+stDim.Render("[n/esc] cancelar"),
-		stDim.Render("se envía SIGTERM; el proceso puede tardar un momento en cerrar"),
+		stDanger.Render(confirmLabel)+"   "+stDim.Render(i18n.T("ui.confirm.cancel")),
+		stDim.Render(i18n.T("ui.confirm.kill.note")),
 	)
 
-	box := strings.Join(makeBox("¿Matar este proceso?", stDanger, lines, bw), "\n")
+	box := strings.Join(makeBox(i18n.T("ui.confirm.kill.title"), stDanger, lines, bw), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
 	}
@@ -685,20 +761,23 @@ func (m Model) containerConfirmView() string {
 	}
 	inner := bw - 4
 
+	lContainer, lImage := i18n.T("ui.confirm.stop.container"), i18n.T("ui.confirm.stop.image")
+	lPort, lCommand := i18n.T("ui.confirm.stop.port"), i18n.T("ui.confirm.stop.command")
+	labelW := maxLabelWidth(lContainer, lImage, lPort, lCommand)
 	kv := func(k, v string) string {
-		return stLabel.Render(padLeft(k, 10)) + "  " + stText.Render(truncate(v, inner-12))
+		return stLabel.Render(padLeft(k, labelW)) + "  " + stText.Render(truncate(v, inner-labelW-2))
 	}
 	lines := []string{
-		kv("contenedor", p.Container),
-		kv("imagen", p.Image),
-		kv("puerto", fmt.Sprintf("%d %s", p.Port, p.Protocol)),
-		kv("comando", p.ContainerCLI+" stop "+p.Container),
+		kv(lContainer, p.Container),
+		kv(lImage, p.Image),
+		kv(lPort, fmt.Sprintf("%d %s", p.Port, p.Protocol)),
+		kv(lCommand, p.ContainerCLI+" stop "+p.Container),
 		"",
-		stDanger.Render("[y] sí, detener") + "   " + stDim.Render("[n/esc] cancelar"),
-		stDim.Render(truncate("se detiene con "+p.ContainerCLI+" stop; el contenedor se apaga con calma", inner)),
+		stDanger.Render(i18n.T("ui.confirm.stop.yes")) + "   " + stDim.Render(i18n.T("ui.confirm.cancel")),
+		stDim.Render(truncate(i18n.T("ui.confirm.stop.note", p.ContainerCLI), inner)),
 	}
 
-	box := strings.Join(makeBox("¿Detener este contenedor?", stDanger, lines, bw), "\n")
+	box := strings.Join(makeBox(i18n.T("ui.confirm.stop.title"), stDanger, lines, bw), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
 	}
@@ -712,7 +791,7 @@ func processLabel(p ports.Port) string {
 		return p.Container
 	}
 	if p.Process == "" {
-		return "(no identificado)"
+		return i18n.T("ui.process.unidentified")
 	}
 	return p.Process
 }
@@ -721,11 +800,11 @@ func processLabel(p ports.Port) string {
 func riskLabel(p ports.Port) string {
 	switch p.Risk {
 	case ports.RiskCritical:
-		return "crítico · " + p.RiskReason
+		return i18n.T("ui.confirm.kill.risk_critical", p.RiskReason)
 	case ports.RiskInfra:
-		return "infraestructura · " + p.RiskReason
+		return i18n.T("ui.confirm.kill.risk_infra", p.RiskReason)
 	default:
-		return "seguro de detener"
+		return i18n.T("ui.confirm.kill.risk_safe")
 	}
 }
 

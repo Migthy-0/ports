@@ -92,12 +92,12 @@ func TestEnterLaunchesFromKeepRow(t *testing.T) {
 
 func TestQuedaTagAndLegendOnlyForKept(t *testing.T) {
 	p := ports.Port{Port: 8080, Protocol: "tcp", PID: 1, Process: "python3", Launched: true, Kept: true}
-	row := dataRow(p, false, "", 90)
+	row := dataRow(p, false, tagNone, 90)
 	if !strings.Contains(row, "queda") || strings.Contains(row, "aquí") {
 		t.Errorf("un puerto mantenido lleva queda y no aquí: %q", row)
 	}
 	p.Kept = false
-	if row := dataRow(p, false, "", 90); strings.Contains(row, "queda") || !strings.Contains(row, "aquí") {
+	if row := dataRow(p, false, tagNone, 90); strings.Contains(row, "queda") || !strings.Contains(row, "aquí") {
 		t.Errorf("uno no mantenido lleva aquí y no queda: %q", row)
 	}
 

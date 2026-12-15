@@ -240,16 +240,16 @@ func TestTagMatchingActiveTabIsHidden(t *testing.T) {
 	cases := []struct {
 		name    string
 		port    ports.Port
-		hideTag string
+		hideTag tagID
 		want    bool
 	}{
-		{"dev visible fuera de su pestaña", dev, "", true},
-		{"dev oculto en su pestaña", dev, "dev", false},
-		{"crítico visible fuera de su pestaña", crit, "", true},
-		{"crítico oculto en su pestaña", crit, "crítico", false},
-		{"infra visible fuera de su pestaña", infra, "", true},
-		{"infra oculto en su pestaña", infra, "infra", false},
-		{"otra pestaña no oculta dev", dev, "crítico", true},
+		{"dev visible fuera de su pestaña", dev, tagNone, true},
+		{"dev oculto en su pestaña", dev, tagDev, false},
+		{"crítico visible fuera de su pestaña", crit, tagNone, true},
+		{"crítico oculto en su pestaña", crit, tagCritical, false},
+		{"infra visible fuera de su pestaña", infra, tagNone, true},
+		{"infra oculto en su pestaña", infra, tagInfra, false},
+		{"otra pestaña no oculta dev", dev, tagCritical, true},
 	}
 
 	labels := map[string]string{"dev": "dev", "crítico": "crítico", "infra": "infra"}

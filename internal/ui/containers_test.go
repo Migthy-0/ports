@@ -26,7 +26,7 @@ func viewWith(list []ports.Port, width int) Model {
 }
 
 func TestContainerRowShowsNameAndImage(t *testing.T) {
-	row := dataRow(containerPort(), false, "", 110)
+	row := dataRow(containerPort(), false, tagNone, 110)
 	for _, want := range []string{"pt-e2e", "imagen: nginx:latest", "podman"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("la fila no contiene %q: %q", want, row)

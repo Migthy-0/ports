@@ -421,11 +421,11 @@ func assertFormFits(t *testing.T, m Model, w int) {
 
 func TestLaunchedPortGetsTagAndLegend(t *testing.T) {
 	p := ports.Port{Port: 8080, Protocol: "tcp", PID: 1, Process: "python3", Launched: true}
-	if row := dataRow(p, false, "", 90); !strings.Contains(row, "aquí") {
+	if row := dataRow(p, false, tagNone, 90); !strings.Contains(row, "aquí") {
 		t.Errorf("la fila no muestra aquí: %q", row)
 	}
 	p.Launched = false
-	if row := dataRow(p, false, "", 90); strings.Contains(row, "aquí") {
+	if row := dataRow(p, false, tagNone, 90); strings.Contains(row, "aquí") {
 		t.Errorf("la fila muestra aquí sin haber sido levantado: %q", row)
 	}
 

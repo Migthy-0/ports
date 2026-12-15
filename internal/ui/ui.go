@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"openports/internal/i18n"
 	"openports/internal/launch"
 	"openports/internal/ports"
 )
@@ -32,18 +33,22 @@ const (
 	tabInfra
 )
 
-// tabDef is a filter tab: a label shown in the tab bar and the predicate it
-// applies to every port.
+// tabDef is a filter tab: the catalog key of the label shown in the tab bar
+// and the predicate it applies to every port. Tabs are identified by their
+// index, never by their translated label.
 type tabDef struct {
-	label string
-	match func(ports.Port) bool
+	labelKey string
+	match    func(ports.Port) bool
 }
 
+// label is the tab name in the current language.
+func (t tabDef) label() string { return i18n.T(t.labelKey) }
+
 var tabs = []tabDef{
-	{"todos", func(ports.Port) bool { return true }},
-	{"desarrollo", func(p ports.Port) bool { return p.IsDev }},
-	{"críticos", func(p ports.Port) bool { return p.Risk == ports.RiskCritical }},
-	{"infra", func(p ports.Port) bool { return p.Risk == ports.RiskInfra }},
+	{"ui.tab.all", func(ports.Port) bool { return true }},
+	{"ui.tab.dev", func(p ports.Port) bool { return p.IsDev }},
+	{"ui.tab.critical", func(p ports.Port) bool { return p.Risk == ports.RiskCritical }},
+	{"ui.tab.infra", func(p ports.Port) bool { return p.Risk == ports.RiskInfra }},
 }
 
 // Model holds the TUI state.
@@ -69,11 +74,11 @@ type Model struct {
 	width, height int
 }
 
-// New builds the initial model. It opens on the desarrollo tab, which is what
+// New builds the initial model. It opens on the dev tab, which is what
 // you are usually hunting for.
 func New() Model {
 	f := textinput.New()
-	f.Placeholder = "puerto, proceso o proyecto…"
+	f.Placeholder = i18n.T("ui.filter.placeholder")
 	f.Prompt = "/ "
 	f.PromptStyle = lipgloss.NewStyle().Foreground(colSky)
 	f.TextStyle = lipgloss.NewStyle().Foreground(colText)
@@ -117,7 +122,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case killResultMsg:
 		if msg.err != nil {
-			m.errMsg = "no se pudo matar: " + msg.err.Error()
+			m.errMsg = i18n.T("ui.err.kill", msg.err.Error())
 		} else {
 			m.errMsg = ""
 		}
@@ -125,7 +130,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case containerStopMsg:
 		if msg.err != nil {
-			m.errMsg = "no se pudo detener el contenedor: " + msg.err.Error()
+			m.errMsg = i18n.T("ui.err.stop", msg.err.Error())
 		} else {
 			m.errMsg = ""
 		}
@@ -136,7 +141,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case openResultMsg:
 		if msg.err != nil {
-			m.errMsg = "no se pudo abrir la carpeta: " + msg.err.Error()
+			m.errMsg = i18n.T("ui.err.open_dir", msg.err.Error())
 		}
 		return m, nil
 	}
@@ -303,7 +308,7 @@ func homeDir() string {
 
 // containerGroupKey groups every container port under one header. Project
 // keys are absolute paths, so it can never collide with one.
-const containerGroupKey = "contenedores"
+const containerGroupKey = "container:"
 
 // groupKey is the project folder that groups a port. Ports without a
 // readable cwd, and those running in the home directory itself, share the
