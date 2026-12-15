@@ -1,20 +1,23 @@
 # puertos
 
-A terminal app (TUI) that answers *"what is listening on my machine, and where does it come from?"*, and lets you stop a process or start your own project on a port you choose.
+**English** | [Español](README.es.md)
 
-One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project; the interface is in Spanish.
+A terminal app (TUI) that answers *"what is listening on my machine, and where does it come from?"*, and lets you stop a process, stop a container, or start your own project on a port you choose.
 
-**Current version: v0.3.0** (shown in the title of the app, or run `puertos --version`).
+One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project. The interface is in English by default and also available in Spanish.
+
+**Current version: v0.4.0** (shown in the title of the app, or run `puertos --version`).
 
 ## What it does
 
 - Lists every listening socket as a table: port, protocol, PID, process, command and working folder.
 - Groups the ports by project folder, so you see `astro dev` next to the folder it came from.
-- Four tabs with live counts: `todos`, `desarrollo`, `críticos` and `infra`. It opens on `desarrollo`.
-- Flags risky processes with evidence, not guesses: `crítico` for system services and `infra` for container networking. Killing one asks for an extra confirmation that explains the consequence.
+- Four tabs with live counts: `all`, `dev`, `critical` and `infra`. It opens on `dev`.
+- Flags risky processes with evidence, not guesses: `critical` for system services and `infra` for container networking. Killing one asks for an extra confirmation that explains the consequence.
 - Kills a process only after a confirmation showing its name, PID and command.
 - **Launches a project on a port you choose**, and stops it again when you close the app, unless you ask it to keep running.
 - **Shows Docker and Podman containers** with their name and image, and stops them with `docker stop` / `podman stop` instead of killing the proxy process.
+- **Speaks English or Spanish** (see [Language](#language)).
 - Opens a project folder in your file manager.
 
 ## Install
@@ -71,8 +74,23 @@ GOOS=windows GOARCH=amd64 go build -o puertos.exe .
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.3.0" -o puertos .
+go build -ldflags "-X openports/internal/version.Version=0.4.0" -o puertos .
 ```
+
+## Language
+
+The app starts in **English**. To use Spanish, pick one of these:
+
+```sh
+puertos --lang es              # for one run
+export PUERTOS_LANG=es         # for every run (add it to ~/.bashrc or ~/.zshrc)
+```
+
+On Windows PowerShell, use `$env:PUERTOS_LANG = "es"`.
+
+The order is: the `--lang` flag first, then `PUERTOS_LANG`, then English. Accepted values are `en` and `es` (also `english`, `spanish` and locale-style values such as `es_MX.UTF-8`). Anything else prints `puertos: unknown language "xx" (supported: en, es)` and exits with code 2 without starting the app.
+
+The Spanish version of this document is [README.es.md](README.es.md).
 
 ## Use
 
@@ -97,38 +115,38 @@ Run `puertos` in a terminal. The footer always shows the available keys.
 Use this when you want a dev server on a specific port, for example port 8080.
 
 1. Press `n`. A form opens.
-2. Pick a **plantilla** (template) with `←` `→`:
+2. Pick a **template** with `←` `→`:
    - `Astro / Vite (npm)`: `npm run dev -- --port {port}`
    - `Next.js (npm)`: `npm run dev -- -p {port}`
-   - `Carpeta estática (Python)`: serves a folder with Python's built-in web server
-   - `Contenedor nginx`, `Contenedor PostgreSQL (clave: dev)` and `Contenedor Redis`: run the container in the foreground with `--rm` and a recognisable name such as `puertos-nginx-8080`. They use `docker` if it is installed and `podman` otherwise.
-   - `Personalizado`: an empty command for you to write
-3. Move with `Tab` and set the **puerto** (default 8080), the **carpeta** where the command runs (default: the folder you started the app in) and the **comando** (editable). The last row, **mantener**, is a checkbox (`Space` toggles it): see "Keep it running" below.
-4. Check the preview line: it shows exactly what will run, such as `se ejecutará: PORT=8080 npm run dev -- --port 8080  en ~/my-project`.
+   - `Static folder (Python)`: serves a folder with Python's built-in web server
+   - `nginx container`, `PostgreSQL container (password: dev)` and `Redis container`: run the container in the foreground with `--rm` and a recognisable name such as `puertos-nginx-8080`. They use `docker` if it is installed and `podman` otherwise.
+   - `Custom`: an empty command for you to write
+3. Move with `Tab` and set the **port** (default 8080), the **folder** where the command runs (default: the folder you started the app in) and the **command** (editable). The last row, **keep**, is a checkbox (`Space` toggles it): see "Keep it running" below.
+4. Check the preview line: it shows exactly what will run, such as `will run: PORT=8080 npm run dev -- --port 8080  in ~/my-project`.
 5. Press `Enter`. The app checks the input, starts the command and waits until the port really accepts connections.
 
 How the port reaches your program: the app always sets the environment variable `PORT` and also replaces every `{port}` in your command. Between the two, most tools pick it up (Express uses `PORT`; Astro and Vite need the flag).
 
 If something goes wrong you get the real reason, not a fake success: an invalid port, a port that is already in use, a folder that does not exist, a command that exits early (with its last output), or a program that never starts listening within 20 seconds.
 
-Anything you launch is tagged `aquí` in the list and **stops when you close the app**, together with all of its child processes (for example `npm` and the `node` it started). Quit with `q` or `Ctrl+C`.
+Anything you launch is tagged `here` in the list and **stops when you close the app**, together with all of its child processes (for example `npm` and the `node` it started). Quit with `q` or `Ctrl+C`.
 
 ### Keep it running after you quit
 
-Tick **mantener** (`Space`) in the form when a launched port should outlive the app, for example on a server where you do not want the process to die when your SSH session ends.
+Tick **keep** (`Space`) in the form when a launched port should outlive the app, for example on a server where you do not want the process to die when your SSH session ends.
 
 - The process is detached from the terminal, so closing the app or the SSH session does not stop it.
 - Its output goes to a log file, `~/.cache/puertos/port-<port>.log` on Linux, and the path is shown when it starts.
-- It is tagged `queda` in the list. When you quit, the app prints one `sigue vivo: :<port>` line per kept process, so you know what is still running.
+- It is tagged `kept` in the list. When you quit, the app prints one `still running: :<port>` line per kept process, so you know what is still running.
 - To stop it later, open the app again, select the port and press `Enter`, or use `kill`.
 
 Unticked (the default) keeps the old behaviour: it dies with the app.
 
 ### Containers
 
-If `docker` or `podman` is installed, the app asks it which containers publish ports and shows them under a `contenedores` group, with the container name and the image, tagged with the tool's name. Pressing `Enter` on one asks `¿Detener este contenedor?` and runs `docker stop <name>` (or `podman stop`). Normal processes keep the usual kill flow.
+If `docker` or `podman` is installed, the app asks it which containers publish ports and shows them under a `containers` group, with the container name and the image, tagged with the tool's name. Pressing `Enter` on one asks `Stop this container?` and runs `docker stop <name>` (or `podman stop`). Normal processes keep the usual kill flow.
 
-If the tool is installed but fails (daemon stopped, no permission to the socket), the list still works and the top box shows a `contenedores :` line with the reason. If neither tool is installed, nothing is shown and nothing breaks.
+If the tool is installed but fails (daemon stopped, no permission to the socket), the list still works and the top box shows a `containers :` line with the reason. If neither tool is installed, nothing is shown and nothing breaks.
 
 ## Keys
 
@@ -141,10 +159,10 @@ If the tool is installed but fails (daemon stopped, no permission to the socket)
 | `o` | open the project folder |
 | `r` | refresh |
 | `/` | filter inside the tab (`esc` clears) |
-| `d` | jump to `desarrollo` |
-| `q` / `Ctrl+C` | quit (also stops what you launched) |
+| `d` | jump to the `dev` tab |
+| `q` / `Ctrl+C` | quit (also stops what you launched, unless you ticked keep) |
 
-In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Space` keep running after quit · `Enter` launch · `Esc` cancel.
+In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Space` keep running after quit · `Enter` start · `Esc` cancel.
 
 ## What differs per platform
 
@@ -162,10 +180,10 @@ In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous
 
 ### Honest limits on Windows
 
-- **No working directory.** Windows does not expose a process's folder, so ports appear under "sin proyecto" instead of an invented project, and "abrir carpeta" is unavailable.
-- **Ownership is not verified.** The safety warning comes from the risk tags (`crítico` for services, `infra` for container plumbing).
+- **No working directory.** Windows does not expose a process's folder, so ports appear under "no project" instead of an invented project, and "open folder" is unavailable.
+- **Ownership is not verified.** The safety warning comes from the risk tags (`critical` for services, `infra` for container plumbing).
 - **No graceful signal.** `taskkill` is closer to closing a window than to `SIGTERM`; some programs ignore it, and the app reports the real error.
-- **Launching is compiled and unit-tested on Linux only.** The Windows launcher compiles (`GOOS=windows go vet ./...`), but its behaviour, such as `cmd /C` quoting, `taskkill /T` reaching the children of `npm`, and the detached "mantener" mode, has not been proven on a real Windows machine yet.
+- **Launching is compiled and unit-tested on Linux only.** The Windows launcher compiles (`GOOS=windows go vet ./...`), but its behaviour, such as `cmd /C` quoting, `taskkill /T` reaching the children of `npm`, and the detached "keep" mode, has not been proven on a real Windows machine yet.
 
 ### Honest limits for containers
 
@@ -179,6 +197,7 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
+| v0.4.0 | English by default, Spanish with `--lang es` or `PUERTOS_LANG=es`; Spanish README |
 | v0.3.0 | Keep a launched port running after the app closes (per-port checkbox, log file), Docker and Podman containers in the list with `docker stop` / `podman stop`, container launch templates (nginx, PostgreSQL, Redis) |
 | v0.2.0 | New look inspired by dev-tui (transparent background, gradient boxes), launch a project on a port with a template combobox, version shown in the app, `--version` flag |
 | v0.1.0 | First release: list, filter, kill with confirmation, risk tags, Linux and Windows |
@@ -199,7 +218,12 @@ Layout:
 - `internal/ports`: reads the system, classifies risk and talks to `docker` / `podman` (platform code behind build tags, pure parsers shared).
 - `internal/launch`: starts a command on a port, optionally detached, and stops its whole process tree.
 - `internal/ui`: the Bubble Tea interface.
+- `internal/i18n`: the English and Spanish message catalogs.
 - `internal/version`: the version.
+
+### Adding or changing a message
+
+Every text the user can read lives in `internal/i18n/catalog_en.go` and `internal/i18n/catalog_es.go`, and the code calls `i18n.T("some.key")`. Add the key to **both** catalogs: a test fails if a key exists in only one language or if the two texts use different format verbs. Logic never compares translated text; it uses ids.
 
 ## License
 
