@@ -6,7 +6,7 @@ Una app de terminal (TUI) que responde *"¿qué está escuchando en mi compu y d
 
 Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sola. Nació como proyecto para aprender Go. La interfaz viene en inglés por defecto y también está disponible en español.
 
-**Versión actual: v0.5.0** (aparece en el título de la app, o ejecuta `ports --version`).
+**Versión actual: v0.5.1** (aparece en el título de la app, o ejecuta `ports --version`).
 
 ## Qué hace
 
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Para fijar la versión que muestra la app al compilar (opcional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.5.0" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.5.1" -o ports .
 ```
 
 ## Idioma
@@ -201,6 +201,7 @@ El proyecto sigue [versionado semántico](https://semver.org/lang/es/). La versi
 
 | Versión | Qué cambió |
 |---|---|
+| v0.5.1 | El formulario de levantar borra su error en cuanto escribes, y el aviso de puerto faltante explica qué hacer |
 | v0.5.0 | La app y el binario ahora se llaman `ports` (archivos del release `ports-linux-amd64` y `ports-windows-amd64.exe`); `PORTS_LANG` reemplaza a `PUERTOS_LANG`, que sigue funcionando; los registros van a `~/.cache/ports/`; las plantillas de contenedores se llaman `ports-<tipo>-<puerto>` |
 | v0.4.0 | Inglés por defecto, español con `--lang es` o `PORTS_LANG=es`; README en español |
 | v0.3.0 | Mantener vivo un puerto levantado al cerrar la app (casilla por puerto, archivo de registro), contenedores de Docker y Podman en la lista con `docker stop` / `podman stop`, plantillas de contenedores (nginx, PostgreSQL, Redis) |

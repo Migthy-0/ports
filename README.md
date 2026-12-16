@@ -6,7 +6,7 @@ A terminal app (TUI) that answers *"what is listening on my machine, and where d
 
 One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project. The interface is in English by default and also available in Spanish.
 
-**Current version: v0.5.0** (shown in the title of the app, or run `ports --version`).
+**Current version: v0.5.1** (shown in the title of the app, or run `ports --version`).
 
 ## What it does
 
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.5.0" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.5.1" -o ports .
 ```
 
 ## Language
@@ -199,6 +199,7 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
+| v0.5.1 | The launch form clears its error as soon as you type, and the missing-port message explains what to do |
 | v0.5.0 | The app and the binary are now called `ports` (release files `ports-linux-amd64` and `ports-windows-amd64.exe`); `PORTS_LANG` replaces `PUERTOS_LANG`, which still works; logs go to `~/.cache/ports/`; container templates are named `ports-<kind>-<port>` |
 | v0.4.0 | English by default, Spanish with `--lang es` or `PORTS_LANG=es`; Spanish README |
 | v0.3.0 | Keep a launched port running after the app closes (per-port checkbox, log file), Docker and Podman containers in the list with `docker stop` / `podman stop`, container launch templates (nginx, PostgreSQL, Redis) |
