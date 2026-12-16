@@ -107,7 +107,7 @@ var catalogEN = map[string]string{
 	"ui.form.starting":            "starting…",
 	"ui.form.starting_hint":       "  waiting for the port to respond",
 	"ui.form.footer":              "Tab: next  ·  ←→: template  ·  Space: keep  ·  Enter: start  ·  Esc: cancel",
-	"ui.form.err.port_missing":    "missing port",
+	"ui.form.err.port_missing":    "type a port number first (for example 8080)",
 	"ui.notice.started":           "started on :%d",
 	"ui.notice.kept":              "  · stays alive on close · log: %s",
 	"ui.kept.summary":             "still running: :%d  (log: %s)",

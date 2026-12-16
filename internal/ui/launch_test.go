@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"openports/internal/i18n"
 	"openports/internal/launch"
 	"openports/internal/ports"
 )
@@ -316,7 +317,7 @@ func TestEmptyPortShowsError(t *testing.T) {
 	m := openForm(t, 110)
 	m = setRow(m, 1, "")
 	m, _ = press(m, "enter")
-	if !strings.Contains(m.View(), "falta el puerto") {
+	if !strings.Contains(m.View(), i18n.T("ui.form.err.port_missing")) {
 		t.Errorf("faltó el error de puerto vacío:\n%s", m.View())
 	}
 }
@@ -451,5 +452,21 @@ func TestQOnListShutsDown(t *testing.T) {
 	_, cmd := press(New(), "q")
 	if !quits(cmd) {
 		t.Errorf("q en la lista debía cerrar")
+	}
+}
+
+// An error from a previous Enter must not linger while the user fixes the
+// field: typing (or moving between rows) clears it.
+func TestFormErrorClearsWhenEditing(t *testing.T) {
+	m := openForm(t, 110)
+	m, _ = press(m, "tab") // port row
+	m, _ = press(m, "ctrl+u", "enter")
+	missing := i18n.T("ui.form.err.port_missing")
+	if !strings.Contains(m.View(), missing) {
+		t.Fatalf("con el puerto vacío, Enter debía avisar que falta el puerto:\n%s", m.View())
+	}
+	m, _ = press(m, "4")
+	if strings.Contains(m.View(), missing) {
+		t.Errorf("el error debía desaparecer al escribir el puerto:\n%s", m.View())
 	}
 }

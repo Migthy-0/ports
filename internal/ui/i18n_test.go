@@ -111,8 +111,8 @@ func TestEnglishFormView(t *testing.T) {
 	m.form.port.SetValue("")
 	next, _ := m.startLaunch()
 	m = next.(Model)
-	if m.form.err != "missing port" {
-		t.Errorf("form error = %q, want %q", m.form.err, "missing port")
+	if want := i18n.T("ui.form.err.port_missing"); m.form.err != want {
+		t.Errorf("form error = %q, want %q", m.form.err, want)
 	}
 	m.form.err = ""
 	m.form.busy = true

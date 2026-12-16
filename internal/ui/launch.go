@@ -171,6 +171,10 @@ func (m Model) handleLaunchKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	// Any edit or movement means the user is fixing the form: drop the
+	// stale error from a previous Enter so it never lingers over new input.
+	f.err = ""
+
 	switch f.focus {
 	case rowKeep:
 		switch key.String() {

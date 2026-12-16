@@ -107,7 +107,7 @@ var catalogES = map[string]string{
 	"ui.form.starting":            "levantando…",
 	"ui.form.starting_hint":       "  esperando que el puerto responda",
 	"ui.form.footer":              "Tab: siguiente  ·  ←→: plantilla  ·  Espacio: mantener  ·  Enter: levantar  ·  Esc: cancelar",
-	"ui.form.err.port_missing":    "falta el puerto",
+	"ui.form.err.port_missing":    "escribe primero un número de puerto (por ejemplo 8080)",
 	"ui.notice.started":           "levantado en :%d",
 	"ui.notice.kept":              "  · sigue vivo al cerrar · log: %s",
 	"ui.kept.summary":             "sigue vivo: :%d  (log: %s)",
