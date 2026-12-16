@@ -6,7 +6,7 @@ Una app de terminal (TUI) que responde *"¿qué está escuchando en mi compu y d
 
 Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sola. Nació como proyecto para aprender Go. La interfaz viene en inglés por defecto y también está disponible en español.
 
-**Versión actual: v0.5.1** (aparece en el título de la app, o ejecuta `ports --version`).
+**Versión actual: v0.6.0** (aparece en el título de la app, o ejecuta `ports --version`).
 
 ## Qué hace
 
@@ -17,7 +17,7 @@ Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sol
 - Mata un proceso solo después de una confirmación que muestra su nombre, PID y comando.
 - **Levanta un proyecto en el puerto que elijas**, y lo detiene al cerrar la app, a menos que pidas que siga corriendo.
 - **Muestra los contenedores de Docker y Podman** con su nombre e imagen, y los detiene con `docker stop` / `podman stop` en lugar de matar el proceso proxy.
-- **Habla inglés o español** (mira [Idioma](#idioma)).
+- **Habla inglés o español**, cambiable en vivo con `s` (mira [Idioma](#idioma)).
 - Abre la carpeta de un proyecto en tu explorador de archivos.
 
 ## Instalación
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Para fijar la versión que muestra la app al compilar (opcional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.5.1" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.6.0" -o ports .
 ```
 
 ## Idioma
@@ -91,6 +91,8 @@ export PORTS_LANG=es         # para todas (agrégalo a ~/.bashrc o ~/.zshrc)
 En PowerShell de Windows usa `$env:PORTS_LANG = "es"`.
 
 El orden es: primero la bandera `--lang`, luego `PORTS_LANG`, y al final inglés. `PUERTOS_LANG`, el nombre que se usó hasta la v0.4.0, sigue funcionando como respaldo después de `PORTS_LANG`. Los valores válidos son `en` y `es` (también `english`, `spanish` y valores tipo locale como `es_MX.UTF-8`). Cualquier otro valor muestra `ports: unknown language "xx" (supported: en, es)` y termina con código 2 sin abrir la app.
+
+Con la app abierta, presiona `s` en la lista para cambiar entre inglés y español al instante. El cambio dura solo esa sesión; no modifica `PORTS_LANG`.
 
 La versión en inglés de este documento es [README.md](README.md).
 
@@ -129,6 +131,8 @@ Ejecuta `ports` en una terminal. El pie de pantalla siempre muestra las teclas d
 4. Revisa la línea de vista previa: muestra exactamente qué se va a ejecutar, por ejemplo `se ejecutará: PORT=8080 npm run dev -- --port 8080  en ~/mi-proyecto`.
 5. Presiona `Enter`. La app valida lo escrito, ejecuta el comando y espera hasta que el puerto de verdad acepte conexiones.
 
+Para comandos de npm el formulario avisa temprano: si la carpeta no tiene `package.json`, aparece un aviso amarillo mientras escribes, y `Enter` te explica que npm no tiene qué correr ahí en lugar de lanzar un comando que moriría.
+
 Cómo llega el puerto a tu programa: la app siempre define la variable de entorno `PORT` y además reemplaza cada `{port}` de tu comando. Entre las dos, casi todas las herramientas lo toman (Express usa `PORT`; Astro y Vite necesitan la bandera).
 
 Si algo sale mal recibes la razón real, no un éxito falso: un puerto inválido, un puerto que ya está en uso, una carpeta que no existe, un comando que termina antes de tiempo (con su última salida), o un programa que nunca empieza a escuchar en 20 segundos.
@@ -164,6 +168,7 @@ Si la herramienta está instalada pero falla (daemon apagado, sin permiso al soc
 | `r` | refrescar |
 | `/` | filtrar dentro de la pestaña (`esc` limpia) |
 | `d` | saltar a la pestaña `desarrollo` |
+| `s` | cambiar idioma (inglés / español) |
 | `q` / `Ctrl+C` | salir (también detiene lo que levantaste, salvo que marques mantener) |
 
 En el formulario de levantar: `←` `→` plantilla · `Tab` / `↑` `↓` campo siguiente o anterior · `Espacio` seguir vivo al salir · `Enter` levantar · `Esc` cancelar.
@@ -201,6 +206,7 @@ El proyecto sigue [versionado semántico](https://semver.org/lang/es/). La versi
 
 | Versión | Qué cambió |
 |---|---|
+| v0.6.0 | Cambio de idioma en vivo con `s`; el formulario avisa temprano cuando un comando de npm no tiene `package.json` que correr |
 | v0.5.1 | El formulario de levantar borra su error en cuanto escribes, y el aviso de puerto faltante explica qué hacer |
 | v0.5.0 | La app y el binario ahora se llaman `ports` (archivos del release `ports-linux-amd64` y `ports-windows-amd64.exe`); `PORTS_LANG` reemplaza a `PUERTOS_LANG`, que sigue funcionando; los registros van a `~/.cache/ports/`; las plantillas de contenedores se llaman `ports-<tipo>-<puerto>` |
 | v0.4.0 | Inglés por defecto, español con `--lang es` o `PORTS_LANG=es`; README en español |

@@ -4,10 +4,10 @@ package version
 // Version is the semantic version without the leading "v". Release builds can
 // override it without editing the code:
 //
-//	go build -ldflags "-X openports/internal/version.Version=0.5.1" .
-var Version = "0.5.1"
+//	go build -ldflags "-X openports/internal/version.Version=0.6.0" .
+var Version = "0.6.0"
 
-// String is the version as users read it, for example "v0.5.1".
+// String is the version as users read it, for example "v0.6.0".
 func String() string {
 	return "v" + Version
 }

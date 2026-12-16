@@ -6,7 +6,7 @@ A terminal app (TUI) that answers *"what is listening on my machine, and where d
 
 One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project. The interface is in English by default and also available in Spanish.
 
-**Current version: v0.5.1** (shown in the title of the app, or run `ports --version`).
+**Current version: v0.6.0** (shown in the title of the app, or run `ports --version`).
 
 ## What it does
 
@@ -17,7 +17,7 @@ One binary. No daemon, no sudo, and it never opens a network port by itself. Bui
 - Kills a process only after a confirmation showing its name, PID and command.
 - **Launches a project on a port you choose**, and stops it again when you close the app, unless you ask it to keep running.
 - **Shows Docker and Podman containers** with their name and image, and stops them with `docker stop` / `podman stop` instead of killing the proxy process.
-- **Speaks English or Spanish** (see [Language](#language)).
+- **Speaks English or Spanish**, switchable live with `s` (see [Language](#language)).
 - Opens a project folder in your file manager.
 
 ## Install
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.5.1" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.6.0" -o ports .
 ```
 
 ## Language
@@ -91,6 +91,8 @@ export PORTS_LANG=es         # for every run (add it to ~/.bashrc or ~/.zshrc)
 On Windows PowerShell, use `$env:PORTS_LANG = "es"`.
 
 The order is: the `--lang` flag first, then `PORTS_LANG`, then English. `PUERTOS_LANG`, the name used up to v0.4.0, still works as a fallback after `PORTS_LANG`. Accepted values are `en` and `es` (also `english`, `spanish` and locale-style values such as `es_MX.UTF-8`). Anything else prints `ports: unknown language "xx" (supported: en, es)` and exits with code 2 without starting the app.
+
+While the app is running, press `s` on the list to switch between English and Spanish instantly. The toggle lasts for that session only; it does not change `PORTS_LANG`.
 
 The Spanish version of this document is [README.es.md](README.es.md).
 
@@ -127,6 +129,8 @@ Use this when you want a dev server on a specific port, for example port 8080.
 4. Check the preview line: it shows exactly what will run, such as `will run: PORT=8080 npm run dev -- --port 8080  in ~/my-project`.
 5. Press `Enter`. The app checks the input, starts the command and waits until the port really accepts connections.
 
+For npm commands the form warns you early: if the folder has no `package.json`, a yellow hint appears while you type, and `Enter` explains that npm has nothing to run there instead of launching a command that would die.
+
 How the port reaches your program: the app always sets the environment variable `PORT` and also replaces every `{port}` in your command. Between the two, most tools pick it up (Express uses `PORT`; Astro and Vite need the flag).
 
 If something goes wrong you get the real reason, not a fake success: an invalid port, a port that is already in use, a folder that does not exist, a command that exits early (with its last output), or a program that never starts listening within 20 seconds.
@@ -162,6 +166,7 @@ If the tool is installed but fails (daemon stopped, no permission to the socket)
 | `r` | refresh |
 | `/` | filter inside the tab (`esc` clears) |
 | `d` | jump to the `dev` tab |
+| `s` | switch language (English / Spanish) |
 | `q` / `Ctrl+C` | quit (also stops what you launched, unless you ticked keep) |
 
 In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Space` keep running after quit · `Enter` start · `Esc` cancel.
@@ -199,6 +204,7 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
+| v0.6.0 | Live language toggle with `s`; the launch form warns early when an npm command has no `package.json` to run |
 | v0.5.1 | The launch form clears its error as soon as you type, and the missing-port message explains what to do |
 | v0.5.0 | The app and the binary are now called `ports` (release files `ports-linux-amd64` and `ports-windows-amd64.exe`); `PORTS_LANG` replaces `PUERTOS_LANG`, which still works; logs go to `~/.cache/ports/`; container templates are named `ports-<kind>-<port>` |
 | v0.4.0 | English by default, Spanish with `--lang es` or `PORTS_LANG=es`; Spanish README |
