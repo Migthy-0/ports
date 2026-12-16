@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -228,6 +230,35 @@ func digitsOnly(key tea.KeyMsg) (tea.KeyMsg, bool) {
 	return key, true
 }
 
+// needsPackageJSON reports whether a command is one that only works inside an
+// npm project. Only npm is claimed here: no other tool is guessed about, so
+// pnpm, yarn, node or a container command never match.
+func needsPackageJSON(command string) bool {
+	c := strings.TrimSpace(command)
+	return strings.HasPrefix(c, "npm ") || strings.HasPrefix(c, "npm\t")
+}
+
+// folderLacksPackage reports whether dir is a folder that is really there and
+// has no package.json in it. A path that is missing or is not a folder is not
+// reported: the launcher explains that case better than this hint can. A
+// package.json that cannot be read is not called missing either, because this
+// only claims to know about npm.
+func folderLacksPackage(dir string) bool {
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(dir, "package.json"))
+	return errors.Is(err, os.ErrNotExist)
+}
+
+// npmNeedsProject is the single rule behind the live form hint and the
+// Enter-time error: an npm command pointed at an existing folder that has no
+// package.json for it to read. Both sides call it, so they cannot drift apart.
+func (f launchForm) npmNeedsProject() bool {
+	return needsPackageJSON(f.command.Value()) && folderLacksPackage(expandHome(f.dir.Value()))
+}
+
 // expandHome turns a leading ~ into the home directory.
 func expandHome(path string) string {
 	path = strings.TrimSpace(path)
@@ -273,6 +304,12 @@ func (m Model) startLaunch() (tea.Model, tea.Cmd) {
 	spec, ok := m.form.spec()
 	if !ok {
 		m.form.err = i18n.T("ui.form.err.port_missing")
+		return m, nil
+	}
+	// Before the launcher runs: npm in a folder with no package.json would
+	// only say "ENOENT", which names neither the folder nor the fix.
+	if m.form.npmNeedsProject() {
+		m.form.err = i18n.T("ui.form.err.no_package")
 		return m, nil
 	}
 	m.form.err = ""
@@ -405,6 +442,10 @@ func (m Model) launchView() string {
 		row(rowKeep, stLabel.Render(truncate(checkbox(f.keep)+" "+i18n.T("ui.form.keep_checkbox"), valueW))),
 		"",
 		m.previewLine(inner),
+	}
+	if f.npmNeedsProject() {
+		// Same rule as the Enter-time error, shown while the form is open.
+		lines = append(lines, stRoot.Render("! "+truncate(i18n.T("ui.form.hint.no_package"), inner-2)))
 	}
 	if f.keep {
 		// Its own line: the command line above is usually already full.

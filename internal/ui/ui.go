@@ -198,6 +198,8 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "r":
 			m.loading = true
 			return m, loadPorts
+		case "s":
+			m.toggleLanguage()
 		case "d":
 			m.tab = tabDev
 			m.selected = 0
@@ -229,6 +231,19 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// toggleLanguage flips English and Spanish for the rest of this run only.
+// Nothing is written to PORTS_LANG or to any file, so the next start still
+// follows the flag and the environment. Everything on screen is translated
+// while rendering, so the next View is already in the new language.
+func (m *Model) toggleLanguage() {
+	next := i18n.EN
+	if i18n.Current() == i18n.EN {
+		next = i18n.ES
+	}
+	i18n.Set(next)
+	m.notice = i18n.T("ui.notice.lang")
 }
 
 // visible returns the ports that pass the current tab, filter and devOnly

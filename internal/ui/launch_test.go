@@ -301,7 +301,12 @@ func run(t *testing.T, m Model, cmd tea.Cmd) (Model, tea.Cmd) {
 func TestInvalidPortShowsErrorAndLaunchesNothing(t *testing.T) {
 	m := openForm(t, 110)
 	m = setRow(m, 1, "0")
-	m = setRow(m, 2, t.TempDir())
+	// The folder must look like an npm project: the npm pre-check speaks
+	// before the launcher, so without this the test would show that reason
+	// instead of the port one it is about.
+	invalidPortFolder := t.TempDir()
+	writePackageJSON(t, invalidPortFolder)
+	m = setRow(m, 2, invalidPortFolder)
 	m, cmd := press(m, "enter")
 	m, next := run(t, m, cmd)
 	v := m.View()

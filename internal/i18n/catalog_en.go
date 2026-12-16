@@ -66,7 +66,7 @@ var catalogEN = map[string]string{
 	"ui.filter.placeholder":   "port, process or project…",
 	"ui.list.loading":         "loading…",
 	"ui.list.empty":           "no matching ports",
-	"ui.footer.list":          "  Tab / ←→: tabs  ·  ↑↓ / j k: move  ·  Enter: kill  ·  o: open  ·  n: start  ·  r: refresh  ·  /: filter  ·  q: quit",
+	"ui.footer.list":          "  Tab/←→: tabs  ·  s: lang  ·  ↑↓/jk: move  ·  Enter: kill  ·  o: open  ·  n: start  ·  r: refresh  ·  /: filter  ·  q: quit",
 	"ui.table.port":           "PORT",
 	"ui.table.process":        "PROCESS",
 	"ui.table.command":        "COMMAND",
@@ -108,8 +108,11 @@ var catalogEN = map[string]string{
 	"ui.form.starting_hint":       "  waiting for the port to respond",
 	"ui.form.footer":              "Tab: next  ·  ←→: template  ·  Space: keep  ·  Enter: start  ·  Esc: cancel",
 	"ui.form.err.port_missing":    "type a port number first (for example 8080)",
+	"ui.form.err.no_package":      "this folder has no package.json, so npm has nothing to run here; pick the project folder",
+	"ui.form.hint.no_package":     "heads up: this folder has no package.json for npm",
 	"ui.notice.started":           "started on :%d",
 	"ui.notice.kept":              "  · stays alive on close · log: %s",
+	"ui.notice.lang":              "language: English",
 	"ui.kept.summary":             "still running: :%d  (log: %s)",
 
 	// ui: confirmations

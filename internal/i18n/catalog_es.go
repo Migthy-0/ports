@@ -66,7 +66,7 @@ var catalogES = map[string]string{
 	"ui.filter.placeholder":   "puerto, proceso o proyecto…",
 	"ui.list.loading":         "cargando…",
 	"ui.list.empty":           "no hay puertos que coincidan",
-	"ui.footer.list":          "  Tab / ←→: pestañas  ·  ↑↓ / j k: mover  ·  Enter: matar  ·  o: abrir  ·  n: levantar  ·  r: refrescar  ·  /: filtrar  ·  q: salir",
+	"ui.footer.list":          "  Tab/←→: pestañas  ·  s: idioma  ·  ↑↓/jk: mover  ·  Enter: matar  ·  o: abrir  ·  n: levantar  ·  r: refrescar  ·  /: filtrar  ·  q: salir",
 	"ui.table.port":           "PUERTO",
 	"ui.table.process":        "PROCESO",
 	"ui.table.command":        "COMANDO",
@@ -108,8 +108,11 @@ var catalogES = map[string]string{
 	"ui.form.starting_hint":       "  esperando que el puerto responda",
 	"ui.form.footer":              "Tab: siguiente  ·  ←→: plantilla  ·  Espacio: mantener  ·  Enter: levantar  ·  Esc: cancelar",
 	"ui.form.err.port_missing":    "escribe primero un número de puerto (por ejemplo 8080)",
+	"ui.form.err.no_package":      "esta carpeta no tiene package.json, npm no tiene qué correr aquí; elige la carpeta del proyecto",
+	"ui.form.hint.no_package":     "ojo: esta carpeta no tiene package.json para npm",
 	"ui.notice.started":           "levantado en :%d",
 	"ui.notice.kept":              "  · sigue vivo al cerrar · log: %s",
+	"ui.notice.lang":              "idioma: español",
 	"ui.kept.summary":             "sigue vivo: :%d  (log: %s)",
 
 	// ui: confirmations

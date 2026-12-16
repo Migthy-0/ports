@@ -282,6 +282,7 @@ func assertFrame(t *testing.T, name string, m Model, width int) {
 }
 
 func TestLayoutInvariantsInBothLanguages(t *testing.T) {
+	noPackage := t.TempDir() // an existing folder, so the npm warning applies
 	for _, lang := range []i18n.Lang{i18n.EN, i18n.ES} {
 		i18n.Set(lang)
 		t.Cleanup(func() { i18n.Set(i18n.ES) })
@@ -293,6 +294,13 @@ func TestLayoutInvariantsInBothLanguages(t *testing.T) {
 			form.openLaunch()
 			form.form.keep = true
 			assertFrame(t, string(lang)+" form", form, width)
+
+			// The same form with the npm warning line inside the box.
+			hint := setRow(form, rowDir, noPackage)
+			if !strings.Contains(hint.View(), hintFragment()) {
+				t.Fatalf("%s width %d: the npm warning is not on screen:\n%s", lang, width, hint.View())
+			}
+			assertFrame(t, string(lang)+" form npm warning", hint, width)
 
 			kill := m
 			kill.confirmPort = sample()[2]
