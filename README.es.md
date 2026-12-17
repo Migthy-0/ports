@@ -6,7 +6,7 @@ Una app de terminal (TUI) que responde *"¿qué está escuchando en mi compu y d
 
 Un solo binario. Sin daemon, sin sudo, y nunca abre un puerto de red por sí sola. Nació como proyecto para aprender Go. La interfaz viene en inglés por defecto y también está disponible en español.
 
-**Versión actual: v0.6.0** (aparece en el título de la app, o ejecuta `ports --version`).
+**Versión actual: v0.7.0** (aparece en el título de la app, o ejecuta `ports --version`).
 
 ## Qué hace
 
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Para fijar la versión que muestra la app al compilar (opcional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.6.0" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.7.0" -o ports .
 ```
 
 ## Idioma
@@ -147,6 +147,7 @@ Marca **mantener** (`Espacio`) en el formulario cuando un puerto levantado deba 
 - Su salida va a un archivo de registro, `~/.cache/ports/port-<puerto>.log` en Linux, y la ruta se muestra al iniciarlo.
 - Lleva la etiqueta `queda` en la lista. Al salir, la app imprime una línea `sigue vivo: :<puerto>` por cada proceso que dejaste corriendo, para que sepas qué sigue activo.
 - Para detenerlo después, abre la app de nuevo, selecciona el puerto y presiona `Enter`, o usa `kill`.
+- ¿Cambiaste de opinión después de levantar? Selecciona el puerto y presiona `e`: la app pregunta y lo reinicia en el otro modo (un proceso corriendo no se puede desprender en caliente, así que se detiene y se vuelve a levantar con el mismo puerto, carpeta y comando). Funciona en ambos sentidos: dejarlo vivo, o regresarlo a "se cierra con la app".
 
 Sin marcar (lo normal) se queda como antes: muere con la app.
 
@@ -169,6 +170,7 @@ Si la herramienta está instalada pero falla (daemon apagado, sin permiso al soc
 | `/` | filtrar dentro de la pestaña (`esc` limpia) |
 | `d` | saltar a la pestaña `desarrollo` |
 | `s` | cambiar idioma (inglés / español) |
+| `e` | cambiar cómo se cierra un puerto levantado desde aquí (lo reinicia en el modo nuevo) |
 | `q` / `Ctrl+C` | salir (también detiene lo que levantaste, salvo que marques mantener) |
 
 En el formulario de levantar: `←` `→` plantilla · `Tab` / `↑` `↓` campo siguiente o anterior · `Espacio` seguir vivo al salir · `Enter` levantar · `Esc` cancelar.
@@ -206,6 +208,7 @@ El proyecto sigue [versionado semántico](https://semver.org/lang/es/). La versi
 
 | Versión | Qué cambió |
 |---|---|
+| v0.7.0 | Presiona `e` sobre un puerto levantado desde la app para cambiar su modo keep después de levantarlo; la confirmación explica el reinicio antes de hacer nada |
 | v0.6.0 | Cambio de idioma en vivo con `s`; el formulario avisa temprano cuando un comando de npm no tiene `package.json` que correr |
 | v0.5.1 | El formulario de levantar borra su error en cuanto escribes, y el aviso de puerto faltante explica qué hacer |
 | v0.5.0 | La app y el binario ahora se llaman `ports` (archivos del release `ports-linux-amd64` y `ports-windows-amd64.exe`); `PORTS_LANG` reemplaza a `PUERTOS_LANG`, que sigue funcionando; los registros van a `~/.cache/ports/`; las plantillas de contenedores se llaman `ports-<tipo>-<puerto>` |

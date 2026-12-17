@@ -6,7 +6,7 @@ A terminal app (TUI) that answers *"what is listening on my machine, and where d
 
 One binary. No daemon, no sudo, and it never opens a network port by itself. Built as a Go learning project. The interface is in English by default and also available in Spanish.
 
-**Current version: v0.6.0** (shown in the title of the app, or run `ports --version`).
+**Current version: v0.7.0** (shown in the title of the app, or run `ports --version`).
 
 ## What it does
 
@@ -76,7 +76,7 @@ GOOS=windows GOARCH=amd64 go build -o ports.exe .
 Set the version shown by the app at build time (optional):
 
 ```sh
-go build -ldflags "-X openports/internal/version.Version=0.6.0" -o ports .
+go build -ldflags "-X openports/internal/version.Version=0.7.0" -o ports .
 ```
 
 ## Language
@@ -145,6 +145,7 @@ Tick **keep** (`Space`) in the form when a launched port should outlive the app,
 - Its output goes to a log file, `~/.cache/ports/port-<port>.log` on Linux, and the path is shown when it starts.
 - It is tagged `kept` in the list. When you quit, the app prints one `still running: :<port>` line per kept process, so you know what is still running.
 - To stop it later, open the app again, select the port and press `Enter`, or use `kill`.
+- Changed your mind after launching? Select the port and press `e`: the app asks, then restarts it in the other mode (a running process cannot be detached in place, so it is stopped and started again with the same port, folder and command). Works both ways: keep it alive, or hand it back to "closes with the app".
 
 Unticked (the default) keeps the old behaviour: it dies with the app.
 
@@ -167,6 +168,7 @@ If the tool is installed but fails (daemon stopped, no permission to the socket)
 | `/` | filter inside the tab (`esc` clears) |
 | `d` | jump to the `dev` tab |
 | `s` | switch language (English / Spanish) |
+| `e` | change how a port started here closes (restarts it in the new mode) |
 | `q` / `Ctrl+C` | quit (also stops what you launched, unless you ticked keep) |
 
 In the launch form: `←` `→` template · `Tab` / `↑` `↓` next or previous field · `Space` keep running after quit · `Enter` start · `Esc` cancel.
@@ -204,6 +206,7 @@ The project follows [semantic versioning](https://semver.org/). The version live
 
 | Version | What changed |
 |---|---|
+| v0.7.0 | Press `e` on a port started from the app to switch its keep mode after launching; the confirmation explains the restart before anything happens |
 | v0.6.0 | Live language toggle with `s`; the launch form warns early when an npm command has no `package.json` to run |
 | v0.5.1 | The launch form clears its error as soon as you type, and the missing-port message explains what to do |
 | v0.5.0 | The app and the binary are now called `ports` (release files `ports-linux-amd64` and `ports-windows-amd64.exe`); `PORTS_LANG` replaces `PUERTOS_LANG`, which still works; logs go to `~/.cache/ports/`; container templates are named `ports-<kind>-<port>` |
