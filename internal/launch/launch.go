@@ -165,6 +165,7 @@ type process struct {
 	out     *tailBuffer   // nil for kept processes: their output is in logPath
 	keep    bool
 	logPath string
+	spec    Spec // what was launched, so it can be restarted in another mode
 }
 
 // output is the recent output of the process, wherever it is stored.
@@ -201,7 +202,7 @@ func (l *Launcher) Start(s Spec) error {
 	cmd := shellCommand(s.Expanded())
 	cmd.Dir = s.Dir
 	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(s.Port))
-	p := &process{cmd: cmd, done: make(chan struct{}), keep: s.Keep}
+	p := &process{cmd: cmd, done: make(chan struct{}), keep: s.Keep, spec: s}
 	cmd.WaitDelay = 500 * time.Millisecond
 	if s.Keep {
 		logFile, err := openLog(s.Port)
@@ -283,6 +284,40 @@ func (l *Launcher) register(port int, p *process) {
 		}
 		l.mu.Unlock()
 	}()
+}
+
+// SpecOf returns the spec remembered for a live launched port.
+func (l *Launcher) SpecOf(port int) (Spec, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	p, ok := l.procs[port]
+	if !ok {
+		return Spec{}, false
+	}
+	return p.spec, true
+}
+
+// SetKeep flips how a launched port closes. A running process cannot be
+// detached in place, so the port is stopped and started again with the same
+// spec in the requested mode. A port already in that mode is left alone.
+func (l *Launcher) SetKeep(port int, keep bool) error {
+	l.mu.Lock()
+	p, ok := l.procs[port]
+	if !ok {
+		l.mu.Unlock()
+		return fmt.Errorf(i18n.T("launch.err.unknown_port"), port)
+	}
+	spec, current := p.spec, p.keep
+	l.mu.Unlock()
+	if current == keep {
+		return nil
+	}
+	l.Stop(port)
+	spec.Keep = keep
+	if err := l.Start(spec); err != nil {
+		return fmt.Errorf(i18n.T("launch.err.restart_failed"), port, err)
+	}
+	return nil
 }
 
 // Running reports whether this Launcher started a live process on the port.

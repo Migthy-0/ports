@@ -10,6 +10,7 @@ import (
 	"github.com/mattn/go-runewidth"
 
 	"openports/internal/i18n"
+	"openports/internal/launch"
 	"openports/internal/ports"
 	"openports/internal/version"
 )
@@ -157,6 +158,8 @@ func (m Model) View() string {
 		return m.confirmView()
 	case viewLaunch:
 		return m.launchView()
+	case viewKeep:
+		return m.keepConfirmView()
 	}
 
 	bw := m.boxWidth()
@@ -778,6 +781,69 @@ func (m Model) containerConfirmView() string {
 	}
 
 	box := strings.Join(makeBox(i18n.T("ui.confirm.stop.title"), stDanger, lines, bw), "\n")
+	if m.width > 0 && m.height > 0 {
+		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
+	}
+	return m.fit(box)
+}
+
+// keepConfirmView asks before restarting a launched port with the other
+// closing mode, spelling out both the change and the restart it needs.
+func (m Model) keepConfirmView() string {
+	p := m.keepPort
+	spec := m.keepSpec
+	if spec.Port == 0 {
+		spec.Port = p.Port
+	}
+	if spec.Command == "" {
+		spec.Command = p.Command
+	}
+	if spec.Dir == "" {
+		spec.Dir = p.Cwd
+	}
+	bw := m.boxWidth()
+	if bw > defaultBoxWidth {
+		bw = defaultBoxWidth
+	}
+	inner := bw - 4
+
+	lPort, lCommand, lDir := i18n.T("ui.confirm.kill.port"), i18n.T("ui.confirm.kill.command"), i18n.T("ui.confirm.kill.dir")
+	labelW := maxLabelWidth(lPort, lCommand, lDir) + 1
+	kv := func(k, v string) string {
+		return stLabel.Render(padLeft(k, labelW)) + "  " + stText.Render(truncate(v, inner-labelW-2))
+	}
+
+	lines := []string{kv(lPort, fmt.Sprintf("%d %s", spec.Port, p.Protocol))}
+	if spec.Command != "" {
+		lines = append(lines, kv(lCommand, spec.Command))
+	}
+	if spec.Dir != "" {
+		lines = append(lines, kv(lDir, tildeHome(spec.Dir)))
+	}
+
+	changeKey := "ui.keep.change_on"
+	if !m.keepTarget {
+		changeKey = "ui.keep.change_off"
+	}
+	lines = append(lines, "", stStrong.Render(truncate(i18n.T(changeKey), inner)))
+	if m.keepTarget {
+		lines = append(lines, stLabel.Render(truncate(i18n.T("ui.keep.log", tildeHome(launch.LogFile(spec.Port))), inner)))
+	}
+	warnLines := wrapText(i18n.T("ui.keep.warning"), inner-2)
+	for i, w := range warnLines {
+		prefix := "  "
+		if i == 0 {
+			prefix = "! "
+		}
+		lines = append(lines, stRoot.Render(prefix+w))
+	}
+	if m.keepBusy {
+		lines = append(lines, "", stMarker.Render(truncate(i18n.T("ui.keep.busy"), inner)))
+	} else {
+		lines = append(lines, "", stDanger.Render(i18n.T("ui.keep.yes"))+"   "+stDim.Render(i18n.T("ui.confirm.cancel")))
+	}
+
+	box := strings.Join(makeBox(i18n.T("ui.keep.title"), stRoot, lines, bw), "\n")
 	if m.width > 0 && m.height > 0 {
 		return m.fit(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box))
 	}

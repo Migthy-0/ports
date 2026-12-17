@@ -12,6 +12,8 @@ var catalogEN = map[string]string{
 	"launch.err.cmd_start":       "could not run the command: %w",
 	"launch.err.early_exit":      "the command exited before opening port %d (code %d)",
 	"launch.err.timeout":         "port %d was not listening after %s",
+	"launch.err.unknown_port":    "port %d was not started from here",
+	"launch.err.restart_failed":  "port %d was stopped but could not be restarted: %w",
 
 	// launch: template labels
 	"launch.tpl.astro":    "Astro / Vite (npm)",
@@ -66,7 +68,7 @@ var catalogEN = map[string]string{
 	"ui.filter.placeholder":   "port, process or project…",
 	"ui.list.loading":         "loading…",
 	"ui.list.empty":           "no matching ports",
-	"ui.footer.list":          "  Tab/←→: tabs  ·  s: lang  ·  ↑↓/jk: move  ·  Enter: kill  ·  o: open  ·  n: start  ·  r: refresh  ·  /: filter  ·  q: quit",
+	"ui.footer.list":          "Tab/←→: tabs · s: lang · ↑↓/jk: move · Enter: kill · e: edit · o: open · n: start · r: refresh · /: filter · q: quit",
 	"ui.table.port":           "PORT",
 	"ui.table.process":        "PROCESS",
 	"ui.table.command":        "COMMAND",
@@ -112,6 +114,9 @@ var catalogEN = map[string]string{
 	"ui.form.hint.no_package":     "heads up: this folder has no package.json for npm",
 	"ui.notice.started":           "started on :%d",
 	"ui.notice.kept":              "  · stays alive on close · log: %s",
+	"ui.notice.keep_on":           "port %d now keeps running after you quit · log: %s",
+	"ui.notice.keep_off":          "port %d now closes with the app",
+	"ui.notice.edit_not_launched": "only ports started from here can be changed",
 	"ui.notice.lang":              "language: English",
 	"ui.kept.summary":             "still running: :%d  (log: %s)",
 
@@ -143,6 +148,13 @@ var catalogEN = map[string]string{
 	"ui.confirm.stop.command":         "command",
 	"ui.confirm.stop.yes":             "[y] yes, stop",
 	"ui.confirm.stop.note":            "stopped with %s stop; the container shuts down gracefully",
+	"ui.keep.title":                   "Change how this port closes?",
+	"ui.keep.change_on":               "now: closes with the app  →  new: keeps running after you quit",
+	"ui.keep.change_off":              "now: keeps running after you quit  →  new: closes with the app",
+	"ui.keep.warning":                 "it will restart: stopped and started again in the new mode (a second or two)",
+	"ui.keep.log":                     "log: %s",
+	"ui.keep.yes":                     "[y] change",
+	"ui.keep.busy":                    "restarting…",
 
 	// ui: error prefixes
 	"ui.err.kill":     "could not kill: %s",

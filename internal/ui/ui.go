@@ -23,6 +23,7 @@ const (
 	viewList screen = iota
 	viewConfirm
 	viewLaunch
+	viewKeep
 )
 
 // Tab indexes, in the same order as the tabs slice.
@@ -63,6 +64,11 @@ type Model struct {
 	form        launchForm
 	launcher    *launch.Launcher
 	confirmPort ports.Port
+
+	keepPort   ports.Port
+	keepSpec   launch.Spec
+	keepTarget bool
+	keepBusy   bool
 
 	lastRefresh time.Time
 	loading     bool
@@ -139,6 +145,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case launchResultMsg:
 		return m.onLaunchResult(msg)
 
+	case keepResultMsg:
+		m.keepBusy = false
+		m.screen = viewList
+		if msg.err != nil {
+			m.notice = ""
+			m.errMsg = msg.err.Error()
+		} else {
+			m.errMsg = ""
+			if msg.keep {
+				m.notice = i18n.T("ui.notice.keep_on", msg.port, tildeHome(launch.LogFile(msg.port)))
+			} else {
+				m.notice = i18n.T("ui.notice.keep_off", msg.port)
+			}
+		}
+		return m, loadPorts
+
 	case openResultMsg:
 		if msg.err != nil {
 			m.errMsg = i18n.T("ui.err.open_dir", msg.err.Error())
@@ -168,6 +190,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch m.screen {
 	case viewLaunch:
 		return m.handleLaunchKey(key)
+
+	case viewKeep:
+		return m.handleKeepKey(key)
 
 	case viewConfirm:
 		switch key.String() {
@@ -224,11 +249,54 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.screen = viewConfirm
 				m.confirmPort = p
 			}
+		case "e":
+			m.openKeepConfirm()
+			return m, nil
 		case "o":
 			if p, ok := m.current(); ok && p.Cwd != "" {
 				return m, openDir(p.Cwd)
 			}
 		}
+	}
+	return m, nil
+}
+
+// openKeepConfirm asks before restarting a launched port in the other mode.
+// Ports not started from here only get a notice.
+func (m *Model) openKeepConfirm() {
+	p, ok := m.current()
+	if !ok {
+		return
+	}
+	if !p.Launched {
+		m.notice = i18n.T("ui.notice.edit_not_launched")
+		return
+	}
+	spec, ok := m.launcher.SpecOf(p.Port)
+	if !ok {
+		spec = launch.Spec{Port: p.Port, Dir: p.Cwd, Command: p.Command, Keep: p.Kept}
+	}
+	m.keepPort = p
+	m.keepSpec = spec
+	m.keepTarget = !spec.Keep
+	m.keepBusy = false
+	m.screen = viewKeep
+}
+
+func (m Model) handleKeepKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.keepBusy {
+		return m, nil
+	}
+	switch key.String() {
+	case "y", "Y":
+		m.keepBusy = true
+		port, keep, launcher := m.keepPort.Port, m.keepTarget, m.launcher
+		return m, func() tea.Msg {
+			return keepResultMsg{port: port, keep: keep, err: launcher.SetKeep(port, keep)}
+		}
+	case "n", "N", "esc":
+		m.screen = viewList
+		return m, nil
 	}
 	return m, nil
 }
@@ -420,6 +488,12 @@ func stopContainer(cli, name string) tea.Cmd {
 	return func() tea.Msg {
 		return containerStopMsg{err: ports.StopContainer(cli, name)}
 	}
+}
+
+type keepResultMsg struct {
+	port int
+	keep bool
+	err  error
 }
 
 type openResultMsg struct {

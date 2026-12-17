@@ -12,6 +12,8 @@ var catalogES = map[string]string{
 	"launch.err.cmd_start":       "no se pudo ejecutar el comando: %w",
 	"launch.err.early_exit":      "el comando terminó antes de abrir el puerto %d (código %d)",
 	"launch.err.timeout":         "el puerto %d no quedó escuchando después de %s",
+	"launch.err.unknown_port":    "el puerto %d no fue levantado desde aquí",
+	"launch.err.restart_failed":  "el puerto %d se detuvo pero no se pudo relanzar: %w",
 
 	// launch: template labels
 	"launch.tpl.astro":    "Astro / Vite (npm)",
@@ -66,7 +68,7 @@ var catalogES = map[string]string{
 	"ui.filter.placeholder":   "puerto, proceso o proyecto…",
 	"ui.list.loading":         "cargando…",
 	"ui.list.empty":           "no hay puertos que coincidan",
-	"ui.footer.list":          "  Tab/←→: pestañas  ·  s: idioma  ·  ↑↓/jk: mover  ·  Enter: matar  ·  o: abrir  ·  n: levantar  ·  r: refrescar  ·  /: filtrar  ·  q: salir",
+	"ui.footer.list":          "Tab/←→: pestañas · s: idioma · ↑↓/jk: mover · Enter: matar · e: editar · o: abrir · n: levantar · r: refrescar · /: filtrar · q: salir",
 	"ui.table.port":           "PUERTO",
 	"ui.table.process":        "PROCESO",
 	"ui.table.command":        "COMANDO",
@@ -112,6 +114,9 @@ var catalogES = map[string]string{
 	"ui.form.hint.no_package":     "ojo: esta carpeta no tiene package.json para npm",
 	"ui.notice.started":           "levantado en :%d",
 	"ui.notice.kept":              "  · sigue vivo al cerrar · log: %s",
+	"ui.notice.keep_on":           "el puerto %d ahora sigue vivo al salir · log: %s",
+	"ui.notice.keep_off":          "el puerto %d ahora se cierra con la app",
+	"ui.notice.edit_not_launched": "solo puedes cambiar puertos levantados desde aquí",
 	"ui.notice.lang":              "idioma: español",
 	"ui.kept.summary":             "sigue vivo: :%d  (log: %s)",
 
@@ -143,6 +148,13 @@ var catalogES = map[string]string{
 	"ui.confirm.stop.command":         "comando",
 	"ui.confirm.stop.yes":             "[y] sí, detener",
 	"ui.confirm.stop.note":            "se detiene con %s stop; el contenedor se apaga con calma",
+	"ui.keep.title":                   "¿Cambiar cómo se cierra este puerto?",
+	"ui.keep.change_on":               "ahora: se cierra con la app → nuevo: sigue vivo al salir",
+	"ui.keep.change_off":              "ahora: sigue vivo al salir → nuevo: se cierra con la app",
+	"ui.keep.warning":                 "se reiniciará: se detiene y se vuelve a levantar en el modo nuevo (uno o dos segundos)",
+	"ui.keep.log":                     "log: %s",
+	"ui.keep.yes":                     "[y] cambiar",
+	"ui.keep.busy":                    "relanzando…",
 
 	// ui: error prefixes
 	"ui.err.kill":     "no se pudo matar: %s",
